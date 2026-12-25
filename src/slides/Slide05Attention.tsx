@@ -158,7 +158,7 @@ const SameWordTwoMeaningsLab: React.FC = () => {
       id: 0 as const,
       label: 'קומה 0: מילון + מיקום',
       summary:
-        'בכניסה, שני העותקים של "תפס" שולפים בדיוק את אותו וקטור בסיסי מהמילון הקבוע — ההבדל היחיד ביניהם כרגע הוא המיקום במשפט (#2 מול #6).',
+        'בכניסה, שני העותקים של "תפס" שולפים בדיוק את אותו סט מספרים בסיסי מהמילון הקבוע — ההבדל היחיד ביניהם כרגע הוא המיקום במשפט (#2 מול #6).',
       copy1: {
         bars: [
           { name: 'פיזי / חפץ', val: 45, color: 'bg-amber-400' },
@@ -182,7 +182,7 @@ const SameWordTwoMeaningsLab: React.FC = () => {
       id: 1 as const,
       label: 'קומה 1: חצי הקשב (Attention)',
       summary:
-        'שני העותקים עוברים דרך אותן מטריצות משותפות W_Q, W_K, W_V — אבל כל עותק שולח חצים לשכנים שלו ומתעדכן מקומית!',
+        'שני העותקים עוברים דרך אותם 3 פילטרים קבועים של הקומה — אבל כל עותק שולח חצים לשכנים שלו ומתעדכן מקומית!',
       copy1: {
         bars: [
           { name: 'פיזי / חפץ', val: 92, color: 'bg-amber-400' },
@@ -190,7 +190,7 @@ const SameWordTwoMeaningsLab: React.FC = () => {
           { name: 'מיקום במשפט', val: 20, color: 'bg-cyan-400' },
         ],
         tag: 'חצים אל: "הכלב" + "כדור"',
-        note: 'הווקטור הזמני זז לכיוון תפיסה פיזית!',
+        note: 'סט המספרים הזמני זז לכיוון תפיסה פיזית!',
       },
       copy2: {
         bars: [
@@ -199,14 +199,14 @@ const SameWordTwoMeaningsLab: React.FC = () => {
           { name: 'מיקום במשפט', val: 80, color: 'bg-cyan-400' },
         ],
         tag: 'חצים אל: "הילד" + "הרעיון"',
-        note: 'הווקטור הזמני זז לכיוון הבנה שכלית!',
+        note: 'סט המספרים הזמני זז לכיוון הבנה שכלית!',
       },
     },
     {
       id: 2 as const,
       label: 'קומה 2: תגים (Q, K, V) שונים לגמרי!',
       summary:
-        'בקומה 2 שניהם מוכפלים שוב ב-W_Q, W_K, W_V המשותפות — ומכיוון שהווקטור הזמני שלהם שונה, נוצרים להם תגים ושאלות שונים לחלוטין! (המילון הקבוע לא השתנה בכלל.)',
+        'בקומה 2 שניהם עוברים שוב דרך אותם פילטרים קבועים — ומכיוון שסט המספרים הזמני של כל עותק כבר שונה, יוצאים להם תגים ושאלות שונים לחלוטין! (המילון הקבוע לא השתנה בכלל.)',
       copy1: {
         bars: [
           { name: 'פיזי / חפץ', val: 96, color: 'bg-amber-400' },
@@ -263,14 +263,14 @@ const SameWordTwoMeaningsLab: React.FC = () => {
         </div>
       </div>
 
-      {/* Shared W_Q, W_K, W_V Formula Callout */}
+      {/* Shared Layer Filters Callout (No Matrix Jargon!) */}
       <div className="px-3.5 py-2 rounded-xl bg-cyan-950/40 border border-cyan-500/35 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-cyan-100 font-bold">
-          המטריצות <code className="text-amber-300 font-mono" dir="ltr">W_Q, W_K, W_V</code> משותפות לכל המילים בקומה — אבל כל מופע מכפיל בהן את <strong>הווקטור הזמני שלו</strong>:
+          בכל קומה יש <strong className="text-amber-300">3 פילטרים קבועים</strong> (פילטר שאלה, פילטר תג, פילטר תוכן) שמשותפים לכל המילים — אבל כל מופע מכניס לתוכם את <strong>סט המספרים הזמני שלו</strong>!
         </span>
-        <code className="font-mono text-amber-300 font-bold" dir="ltr">
-          Q_i = x_i · W_Q &nbsp;|&nbsp; K_i = x_i · W_K
-        </code>
+        <span className="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700 text-amber-300 font-extrabold">
+          סט מספרים שונה נכנס ← תג שונה יוצא!
+        </span>
       </div>
 
       {/* Side-by-Side Comparison of Copy #1 vs Copy #2 */}
