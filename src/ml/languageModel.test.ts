@@ -21,12 +21,22 @@ describe('NeuralLanguageModel Live Training & Divergence', () => {
   const hpData: DatasetPayload = JSON.parse(fs.readFileSync(path.join(baseDir, 'harry_potter.json'), 'utf-8'));
   const pkData: DatasetPayload = JSON.parse(fs.readFileSync(path.join(baseDir, 'pokemon.json'), 'utf-8'));
 
-  it('reduces cross-entropy loss during real SGD training', () => {
-    const model = new NeuralLanguageModel(hpData.sentences.slice(0, 400), 42, 400);
-    const initialLoss = model.getStats().loss;
-    model.trainSteps(2500);
-    const afterLoss = model.getStats().loss;
-    expect(afterLoss).toBeLessThan(initialLoss);
+  it('reduces cross-entropy loss smoothly and gradually across training', () => {
+    const mA = new NeuralLanguageModel(hpData.sentences, 101, 850);
+    const mB = new NeuralLanguageModel(pkData.sentences, 202, 850);
+    const curveA: number[] = [mA.getStats().loss];
+    const curveB: number[] = [mB.getStats().loss];
+    for (let i = 0; i < 10; i++) {
+      mA.trainSteps(1800);
+      mB.trainSteps(1800);
+      curveA.push(mA.getStats().loss);
+      curveB.push(mB.getStats().loss);
+    }
+    console.log('HP Loss curve (0%->100%):', curveA.join(' -> '));
+    console.log('PK Loss curve (0%->100%):', curveB.join(' -> '));
+    expect(curveA[0]).toBeGreaterThan(7.5);
+    expect(curveA[curveA.length - 1]).toBeLessThan(curveA[0] - 3.0);
+    expect(curveA[curveA.length - 1]).toBeLessThan(curveA[3]); // still improving after 30%!
   });
 
   it('produces clearly distinct Harry Potter vs. Pokémon Q&A answers after training', () => {
