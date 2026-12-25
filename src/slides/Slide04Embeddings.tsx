@@ -303,8 +303,13 @@ export const Slide04Embeddings: React.FC = () => {
           <text x={toSvgX(50)} y={91.5} textAnchor="middle" fill="#64748b" fontSize="3.2" fontWeight="700">50</text>
           <text x={femX} y={92} textAnchor="middle" fill="#f472b6" fontSize="3.5" fontWeight="800">X = 75 (נקבה)</text>
           <text x={toSvgX(100)} y={91.5} textAnchor="middle" fill="#64748b" fontSize="3.2" fontWeight="700">100</text>
-          <text x={112} y={98.2} textAnchor="middle" fill="#fbbf24" fontSize="3.6" fontWeight="900">
-            זכר ————————→ נקבה
+          <text x={catX} y={98.2} textAnchor="middle" fill="#fbbf24" fontSize="3.6" fontWeight="900">
+            זכר
+          </text>
+          <line x1={catX + 9} y1={97} x2={femX - 11} y2={97} stroke="#fbbf24" strokeWidth="0.9" />
+          <polygon points={`${femX - 9},${97} ${femX - 12.5},${95.3} ${femX - 12.5},${98.7}`} fill="#fbbf24" />
+          <text x={femX} y={98.2} textAnchor="middle" fill="#fbbf24" fontSize="3.6" fontWeight="900">
+            נקבה
           </text>
 
           {/* Y-Axis Title + Ruler Ticks (cleanly to the LEFT of x=38!) */}
@@ -498,7 +503,7 @@ export const Slide04Embeddings: React.FC = () => {
                   fontSize="3.1"
                   fontWeight="900"
                 >
-                  50 צעדים ימינה
+                  צעד ימינה (לנקבה)
                 </text>
               </g>
             </g>
@@ -557,7 +562,7 @@ export const Slide04Embeddings: React.FC = () => {
                   fontSize="3.1"
                   fontWeight="900"
                 >
-                  33 צעדים למעלה
+                  צעד למעלה (למלוכה)
                 </text>
               </g>
             </g>
