@@ -87,11 +87,11 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
   };
 
   const getSpeechLabel = (pct: number) => {
-    if (pct < 8) return '🤷 לא יודעים לדבר בכלל...';
-    if (pct < 24) return '🗣️ מתחילים למלמל מילים בעברית...';
-    if (pct < 55) return '🔍 מתחילים לפלוט רמזים מעניינים!';
-    if (pct < 85) return '⚡ מדברים כמעט שוטף — במה הם עובדים?!';
-    return '🔥 רמזים ברורים לגמרי! כבר ניחשתם?';
+    if (pct < 8) return 'עדיין לא יודעים לדבר בכלל...';
+    if (pct < 24) return 'מתחילים למלמל מילים בעברית משותפת...';
+    if (pct < 55) return 'מתחילים לפלוט רמזים ראשונים על המקצוע!';
+    if (pct < 85) return 'מדברים כמעט שוטף — במה כל אחד עובד?!';
+    return 'רמזים ברורים לגמרי! כבר ניחשתם?';
   };
 
   return (

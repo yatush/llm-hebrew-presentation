@@ -98,16 +98,49 @@ export interface VisualToken {
   colorIndex: number;
 }
 
-const HEBREW_PREFIXES = ['וה', 'שה', 'מה', 'לה', 'בה', 'כש', 'ה', 'ו', 'ב', 'ל', 'מ', 'כ', 'ש'];
-const HEBREW_SUFFIXES = ['ים', 'ות', 'ית', 'יות', 'תי', 'נו', 'הם', 'כם'];
+const HEBREW_PREFIXES = ['וכשה', 'כשה', 'ומה', 'וה', 'שה', 'מה', 'לה', 'בה', 'כש', 'ה', 'ו', 'ב', 'ל', 'מ', 'כ', 'ש'];
+const HEBREW_SUFFIXES = ['יות', 'ים', 'ות', 'ית', 'תי', 'נו', 'הם', 'כם', 'ה'];
+
+// Canonical IDs matching Slide 2 ("התמונה הגדולה") so students recognize the exact numbers!
+const CANONICAL_IDS: Record<string, number> = {
+  הכלב: 204,
+  כלב: 204,
+  חתול: 207,
+  החתול: 207,
+  החתולה: 208,
+  חתולה: 208,
+  והוא: 14,
+  הוא: 14,
+  והיא: 15,
+  היא: 15,
+  אחרי: 88,
+  אל: 31,
+  רדף: 519,
+  רדפ: 519,
+  רדפה: 520,
+  חזר: 612,
+  חזרה: 613,
+  העץ: 402,
+  עץ: 402,
+  המלונה: 418,
+  מלונה: 418,
+  מלונ: 418,
+  'PREF:ה': 12,
+  'PREF:ו': 8,
+  'PREF:וכשה': 45,
+  'SUF:ה': 19,
+  'SUF:ים': 22,
+  'SUF:ות': 23,
+};
 
 function stableHashId(str: string): number {
+  if (str in CANONICAL_IDS) return CANONICAL_IDS[str];
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
     h = Math.imul(h, 16777619);
   }
-  return (Math.abs(h) % 48000) + 1200;
+  return (Math.abs(h) % 900) + 100;
 }
 
 export function tokenizeForVisualDemo(text: string, subwordMode = false): VisualToken[] {
@@ -116,8 +149,16 @@ export function tokenizeForVisualDemo(text: string, subwordMode = false): Visual
   let colorIdx = 0;
 
   for (const word of words) {
-    if (!subwordMode || word.length <= 4 || !/[\u0590-\u05FF]/.test(word)) {
+    if (!subwordMode || word.length <= 3 || !/[\u0590-\u05FF]/.test(word)) {
       result.push({ text: word, id: stableHashId(word), colorIndex: colorIdx++ });
+      continue;
+    }
+
+    // Special natural split for "והוא" / "והיא" -> "ו־" + "הוא"/"היא"
+    if (word === 'והוא' || word === 'והיא') {
+      const rest = word.slice(1);
+      result.push({ text: 'ו־', id: stableHashId('PREF:ו'), isPrefix: true, colorIndex: colorIdx++ });
+      result.push({ text: rest, id: stableHashId(rest), colorIndex: colorIdx++ });
       continue;
     }
 

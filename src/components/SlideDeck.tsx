@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   Eye,
   Maximize2,
   Minimize2,
   Music,
+  Sparkles,
   VolumeX,
   BookOpen,
   RotateCcw,
@@ -31,24 +33,21 @@ export interface SlideMeta {
 
 const BIG_MAP_GROUPS = [
   {
-    groupLabel: '🎯 המטרה:',
-    items: [{ label: 'המילה הבאה', slideIdx: 2, stageId: 0 }],
-  },
-  {
-    groupLabel: '⚙️ בתוך המכונה:',
+    groupLabel: '4 השלבים במכונה:',
     items: [
-      { label: 'א׳ מספרים', slideIdx: 3, stageId: 1 },
-      { label: 'ב׳ מפה', slideIdx: 4, stageId: 2 },
-      { label: 'ג׳ הקשר', slideIdx: 5, stageId: 3 },
-      { label: 'ד׳ החלטות', slideIdx: 6, stageId: 4 },
-      { label: '🏭 הכול יחד', slideIdx: 7, stageId: 5 },
+      { label: '1. מספרים', slideIdx: 2, stageId: 0 },
+      { label: '2. אזורי רעיונות', slideIdx: 3, stageId: 1 },
+      { label: '3. מחברים לסיפור', slideIdx: 4, stageId: 2 },
+      { label: '4א׳. שקלול רמזים', slideIdx: 5, stageId: 3 },
+      { label: '4ב׳. בוחרים מילה', slideIdx: 6, stageId: 4 },
     ],
   },
   {
-    groupLabel: '🎓 למידה:',
+    groupLabel: 'הכול יחד + אימון:',
     items: [
-      { label: 'אימון מטעויות', slideIdx: 8, stageId: 6 },
-      { label: '🎭 חשיפה!', slideIdx: 9, stageId: 7 },
+      { label: 'המכונה השלמה', slideIdx: 7, stageId: 5 },
+      { label: 'איך לומדים?', slideIdx: 8, stageId: 6 },
+      { label: 'החשיפה!', slideIdx: 9, stageId: 7 },
     ],
   },
 ];
@@ -235,7 +234,7 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
                           soundEngine.playTransition();
                           setCurrent(st.slideIdx);
                         }}
-                        className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
                           isHere
                             ? 'bg-gradient-to-l from-violet-600 to-cyan-600 text-white shadow ring-1 ring-white/30'
                             : isDone
@@ -243,8 +242,9 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
                             : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
                         }`}
                       >
-                        {isDone ? '✓ ' : isHere ? '📍 ' : ''}
-                        {st.label}
+                        {isDone && <Check className="w-3 h-3 text-emerald-300" />}
+                        {isHere && <Sparkles className="w-3 h-3 text-amber-200" />}
+                        <span>{st.label}</span>
                       </button>
                     );
                   })}
@@ -252,8 +252,9 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
               ))}
             </div>
             {slide.bigPictureBridge && (
-              <div className="text-xs font-semibold text-cyan-200/90 hidden 2xl:block">
-                💡 {slide.bigPictureBridge}
+              <div className="text-xs font-semibold text-cyan-200/90 hidden 2xl:flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>{slide.bigPictureBridge}</span>
               </div>
             )}
           </div>
@@ -261,7 +262,7 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
       )}
 
       {/* Main Slide Viewport */}
-      <main className="relative z-10 flex-1 overflow-y-auto px-5 md:px-10 py-5 flex flex-col">
+      <main className="relative z-10 flex-1 overflow-y-auto px-5 md:px-10 py-2.5 flex flex-col">
         <div key={slide.id} className="w-full max-w-7xl mx-auto flex-1 flex flex-col justify-center animate-slide-up">
           {slide.component}
         </div>
@@ -270,7 +271,7 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
       {/* Collapsible Presenter Notes */}
       {showNotes && (
         <div className="relative z-20 mx-5 mb-2 px-4 py-2.5 rounded-2xl bg-amber-950/85 border border-amber-500/40 text-amber-100 text-xs md:text-sm leading-relaxed">
-          <strong className="text-amber-300 ml-2">💡 טיפ למנחה:</strong>
+          <strong className="text-amber-300 ml-2">טיפ למנחה:</strong>
           {slide.presenterNote}
         </div>
       )}
@@ -340,14 +341,15 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
               />
             </span>
             <Eye className="w-4 h-4" />
-            <span>בדוק את האורחים המסתוריים 👀</span>
+            <span>בדוק את האורחים המסתוריים</span>
             <span className="text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-950/40 text-cyan-200">
               {avgPct}%
             </span>
           </button>
         ) : (
-          <div className="text-xs font-semibold text-amber-300/90 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/25">
-            🎭 הסוד נחשף!
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300/90 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/25">
+            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+            <span>הסוד נחשף!</span>
           </div>
         )}
       </footer>

@@ -21,7 +21,7 @@ export const DeepDiveDrawer: React.FC<DeepDiveDrawerProps> = ({
   subtitle,
   tabs,
   children,
-  buttonLabel = 'רוצים להעמיק? 🔬',
+  buttonLabel = 'רוצים להעמיק?',
 }) => {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState(tabs?.[0]?.id ?? '');
