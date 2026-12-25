@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { tokenizeHebrew, tokenizeForVisualDemo } from './tokenizer';
-import { NeuralLanguageModel, type DatasetPayload } from './languageModel';
+import { CharTransformer, type DatasetPayload } from './charTransformer';
 
 describe('Hebrew Tokenizer', () => {
   it('tokenizes Hebrew sentences and preserves geresh words cleanly', () => {
@@ -16,59 +16,51 @@ describe('Hebrew Tokenizer', () => {
   });
 });
 
-describe('NeuralLanguageModel Live Training & Divergence (Scientist vs. Artist)', () => {
+describe('Real 2-Layer Causal Character Transformer (Pre-train -> Fine-tune)', () => {
   const baseDir = path.resolve(process.cwd(), 'public/datasets');
   const sciData: DatasetPayload = JSON.parse(fs.readFileSync(path.join(baseDir, 'scientist.json'), 'utf-8'));
   const artData: DatasetPayload = JSON.parse(fs.readFileSync(path.join(baseDir, 'artist.json'), 'utf-8'));
 
-  it('reduces cross-entropy loss smoothly and gradually across training', () => {
-    const mA = new NeuralLanguageModel(sciData.sentences, 101, 850);
-    const mB = new NeuralLanguageModel(artData.sentences, 202, 850);
-    const curveA: number[] = [mA.getStats().loss];
-    const curveB: number[] = [mB.getStats().loss];
-    for (let i = 0; i < 10; i++) {
-      mA.trainSteps(1800);
-      mB.trainSteps(1800);
-      curveA.push(mA.getStats().loss);
-      curveB.push(mB.getStats().loss);
+  it('learns organically from random chars -> shared Hebrew -> Scientist vs Artist divergence', () => {
+    const t0 = Date.now();
+    // Both start with the EXACT same seed during shared pre-training!
+    const mSci = new CharTransformer(sciData.pretrainText, sciData.finetuneText, 101);
+    const mArt = new CharTransformer(artData.pretrainText, artData.finetuneText, 101);
+
+    const prompt = 'בבוקר אני ';
+    const checkpoints = [0, 60, 160, 260, 450, 700, 900];
+    let prev = 0;
+    const lossesSci: number[] = [];
+    const lossesArt: number[] = [];
+
+    for (const cp of checkpoints) {
+      if (cp > prev) {
+        mSci.trainSteps(cp - prev);
+        mArt.trainSteps(cp - prev);
+        prev = cp;
+      }
+      const sStats = mSci.getStats();
+      const aStats = mArt.getStats();
+      lossesSci.push(sStats.loss);
+      lossesArt.push(aStats.loss);
+      console.log(
+        `[Step ${cp} | ${sStats.phase}] Loss Sci=${sStats.loss} Art=${aStats.loss}\n` +
+          `   Sci: "${prompt}${mSci.generate(prompt, 48, 0.5).generatedText}"\n` +
+          `   Art: "${prompt}${mArt.generate(prompt, 48, 0.5).generatedText}"`
+      );
     }
-    console.log('Scientist Loss curve (0%->100%):', curveA.join(' -> '));
-    console.log('Artist Loss curve (0%->100%):', curveB.join(' -> '));
-    expect(curveA[0]).toBeGreaterThan(7.5);
-    expect(curveA[curveA.length - 1]).toBeLessThan(curveA[0] - 3.0);
-    expect(curveA[curveA.length - 1]).toBeLessThan(curveA[3]);
-  });
 
-  it('produces genuinely distinct neural-generated Scientist vs. Artist continuations', () => {
-    const sciModel = new NeuralLanguageModel(sciData.sentences, 101, 1100);
-    const artModel = new NeuralLanguageModel(artData.sentences, 202, 1100);
+    const elapsedMs = Date.now() - t0;
+    console.log(`Total 2-model 460-step Transformer training time: ${elapsedMs}ms (${mSci.lay.size} params each)`);
 
-    // Epoch 0: both untrained (low confidence + zero spoilers!)
-    const s0 = sciModel.ask('הדרך הכי טובה להבין את העולם היא');
-    const a0 = artModel.ask('הדרך הכי טובה להבין את העולם היא');
-    expect(s0.confidence).toBeLessThan(0.1);
-    expect(/מדע|מדען|אמן|אמנות|ציור|פיזיקה/.test(s0.answer)).toBe(false);
-    expect(/מדע|מדען|אמן|אמנות|ציור|פיזיקה/.test(a0.answer)).toBe(false);
+    // Verify genuine loss drop from ~3.6 down to <1.2
+    expect(lossesSci[0]).toBeGreaterThan(3.2);
+    expect(lossesSci[lossesSci.length - 1]).toBeLessThan(1.3);
+    expect(lossesArt[lossesArt.length - 1]).toBeLessThan(1.3);
 
-    // Train both models
-    sciModel.totalSteps = 4000;
-    artModel.totalSteps = 4000;
-    sciModel.trainSteps(4000);
-    artModel.trainSteps(4000);
-
-    const prompt = 'הדרך הכי טובה להבין את העולם היא';
-    const sci1 = sciModel.ask(prompt);
-    const sci2 = sciModel.ask(prompt);
-    const art1 = artModel.ask(prompt);
-
-    console.log('--- REAL PURE NEURAL GENERATIONS ---');
-    console.log('0% Sci:', s0.answer);
-    console.log('100% Sci #1:', prompt, '→', sci1.answer);
-    console.log('100% Sci #2:', prompt, '→', sci2.answer);
-    console.log('100% Art #1:', prompt, '→', art1.answer);
-
-    expect(sci1.answer).not.toEqual(art1.answer);
-    expect(sci1.answer.length).toBeGreaterThan(8);
-    expect(art1.answer.length).toBeGreaterThan(8);
-  });
+    // Verify clear Scientist vs Artist divergence on the exact same prompt after fine-tuning!
+    const finalSci = mSci.generate('בבוקר אני ', 55, 0.45).generatedText;
+    const finalArt = mArt.generate('בבוקר אני ', 55, 0.45).generatedText;
+    expect(finalSci).not.toEqual(finalArt);
+  }, 45000);
 });

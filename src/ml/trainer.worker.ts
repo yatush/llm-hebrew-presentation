@@ -1,11 +1,11 @@
 /// <reference lib="webworker" />
 
-import { NeuralLanguageModel, DatasetPayload } from './languageModel';
+import { CharTransformer, type DatasetPayload } from './charTransformer';
 
-let model: NeuralLanguageModel | null = null;
+let model: CharTransformer | null = null;
 let targetProgress = 0;
 let isTrainingLoopRunning = false;
-let workerSeed = 42;
+let workerSeed = 101;
 
 type IncomingMessage =
   | { type: 'INIT'; dataset: DatasetPayload; seed: number }
@@ -30,9 +30,9 @@ function runTrainingSlice() {
     return;
   }
 
-  // Run ~260 real SGD updates per frame (~35-55ms), keeping worker responsive to GENERATE/ASK
+  // Run 8 real Adam Transformer steps per slice (~75ms) so worker stays super responsive
   const stepsRemaining = Math.ceil(targetProgress * model.totalSteps) - model.step;
-  const batch = Math.max(20, Math.min(260, stepsRemaining));
+  const batch = Math.max(1, Math.min(8, stepsRemaining));
   const stats = model.trainSteps(batch);
 
   self.postMessage({
@@ -42,7 +42,7 @@ function runTrainingSlice() {
   });
 
   if (stats.progress < targetProgress && stats.step < stats.totalSteps) {
-    setTimeout(runTrainingSlice, 20);
+    setTimeout(runTrainingSlice, 15);
   } else {
     isTrainingLoopRunning = false;
   }
@@ -55,7 +55,7 @@ self.onmessage = (event: MessageEvent<IncomingMessage>) => {
     workerSeed = msg.seed;
     targetProgress = 0;
     isTrainingLoopRunning = false;
-    model = new NeuralLanguageModel(msg.dataset.sentences, workerSeed, 1400);
+    model = new CharTransformer(msg.dataset.pretrainText, msg.dataset.finetuneText, workerSeed);
     self.postMessage({
       type: 'READY',
       stats: model.getStats(),
@@ -81,7 +81,7 @@ self.onmessage = (event: MessageEvent<IncomingMessage>) => {
 
   if (msg.type === 'GENERATE') {
     if (!model) return;
-    const result = model.generate(msg.prompt, msg.maxTokens, msg.temperature);
+    const result = model.generate(msg.prompt, Math.max(48, msg.maxTokens * 4), msg.temperature);
     self.postMessage({
       type: 'GENERATE_RESULT',
       requestId: msg.requestId,

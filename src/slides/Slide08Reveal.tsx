@@ -37,14 +37,14 @@ export const Slide08Reveal: React.FC = () => {
     reader.readAsText(file, 'utf-8');
   };
 
-  // Build SVG Loss Curve paths from real live training history
+  // Build SVG Loss Curve paths from real live Transformer training history (~3.8 -> ~0.3)
   const maxLoss = Math.max(
-    7.2,
+    3.9,
     ...lossHistory.map((p) => Math.max(p.lossA, p.lossB))
   );
   const minLoss = Math.max(
     0,
-    Math.min(2.0, ...lossHistory.map((p) => Math.min(p.lossA, p.lossB))) - 0.3
+    Math.min(0.25, ...lossHistory.map((p) => Math.min(p.lossA, p.lossB))) - 0.1
   );
 
   const toX = (prog: number) => 40 + prog * 540;
@@ -83,7 +83,7 @@ export const Slide08Reveal: React.FC = () => {
               content: (
                 <div className="space-y-4">
                   <p className="text-sm text-slate-300">
-                    שני המודלים שפעלו ברקע לאורך המצגת הם <strong>רשתות נוירונים אמיתיות לשפה (Word-Level Neural LMs)</strong> שנכתבו ב-TypeScript טהור ורצו בשני Web Workers נפרדים במקביל על המעבד של המחשב הזה!
+                    שני המודלים שפעלו ברקע הם <strong>טרנספורמרים אמיתיים מלאים (2 שכבות, 4 ראשי קשב, Pre-RMSNorm, Residual, Adam)</strong> שרצו בשני Web Workers במקביל! בשקופיות 1–4 שניהם עברו <strong>Pre-Training משותף בעברית</strong> (אות-אחרי-אות מרעש מוחלט!), ובשקופית 5 כל אחד עבר <strong>Fine-Tuning</strong> לעולם אחר!
                   </p>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700">
@@ -327,6 +327,21 @@ export const Slide08Reveal: React.FC = () => {
               <text x="12" y="168" fill="#94a3b8" fontSize="10">{minLoss.toFixed(1)}</text>
               <text x="40" y="182" fill="#94a3b8" fontSize="10">שקופית 1 (0%)</text>
               <text x="530" y="182" fill="#94a3b8" fontSize="10">100% מאומן</text>
+
+              {/* Vertical dashed marker where Shared Pre-Training ends & Fine-Tuning begins (29%) */}
+              <line
+                x1={toX(0.29)}
+                y1={18}
+                x2={toX(0.29)}
+                y2={165}
+                stroke="#22d3ee"
+                strokeWidth="1.5"
+                strokeDasharray="4 4"
+                opacity="0.7"
+              />
+              <text x={toX(0.29) + 6} y="28" fill="#22d3ee" fontSize="9.5" fontWeight="700">
+                ⚡ תחילת Fine-Tuning (שקופית 5)
+              </text>
 
               {pathA && <path d={pathA} fill="none" stroke="#f59e0b" strokeWidth="3" strokeLinecap="round" />}
               {pathB && <path d={pathB} fill="none" stroke="#f43f5e" strokeWidth="3" strokeLinecap="round" />}

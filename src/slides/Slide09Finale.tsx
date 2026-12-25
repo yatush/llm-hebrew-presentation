@@ -1,22 +1,22 @@
 import React, { useState } from 'react';
 import { Send, Sliders, Sparkles, MessageSquare, Wand2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useTraining } from '../context/TrainingContext';
-import type { GenerationResult, QAResult } from '../ml/languageModel';
+import type { GenerationResult, QAResult } from '../ml/charTransformer';
 import { soundEngine } from '../audio/soundEngine';
 
 const QA_PRESETS = [
-  'הדרך הכי טובה להבין את העולם היא',
-  'כדי ליצור משהו חדש צריך',
-  'הדבר הכי חשוב בעבודה הוא',
-  'במהלך ההיסטוריה אנשים גילו כי',
-  'התוצאה הכי מדהימה מתקבלת כאשר',
+  'בבוקר אני ',
+  'עם החברים שלי אני אוהב ',
+  'כשיש לי בעיה קשה אני ',
+  'בחופש הכי כיף לצאת ',
+  'הדבר הכי חשוב בעבודה שלי הוא ',
 ];
 
 const GEN_PRESETS = [
-  'הדרך הכי טובה להבין את העולם היא',
-  'כדי ליצור משהו חדש צריך',
-  'הדבר הכי חשוב בעבודה הוא',
-  'במהלך ההיסטוריה אנשים גילו כי',
+  'בבוקר אני ',
+  'עם החברים שלי אני אוהב ',
+  'כשיש לי בעיה קשה אני ',
+  'בחופש הכי כיף לצאת ',
 ];
 
 export const Slide09Finale: React.FC = () => {
@@ -187,7 +187,9 @@ export const Slide09Finale: React.FC = () => {
             <div className="flex-1 space-y-3">
               {qaA ? (
                 <>
-                  <p className="text-lg font-medium text-white leading-relaxed">"{qaA.answer}"</p>
+                  <p className="text-lg font-medium text-white leading-relaxed">
+                    "<span className="text-amber-300/80">{qaA.question}</span>{qaA.answer}"
+                  </p>
                   {qaA.activatedConcepts.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {qaA.activatedConcepts.map((c) => (
@@ -278,7 +280,9 @@ export const Slide09Finale: React.FC = () => {
             <div className="flex-1 space-y-3">
               {qaB ? (
                 <>
-                  <p className="text-lg font-medium text-white leading-relaxed">"{qaB.answer}"</p>
+                  <p className="text-lg font-medium text-white leading-relaxed">
+                    "<span className="text-rose-300/80">{qaB.question}</span>{qaB.answer}"
+                  </p>
                   {qaB.activatedConcepts.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       {qaB.activatedConcepts.map((c) => (

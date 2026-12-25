@@ -4,7 +4,7 @@ import type {
   GenerationResult,
   ModelStats,
   QAResult,
-} from '../ml/languageModel';
+} from '../ml/charTransformer';
 
 export interface LossPoint {
   step: number;
@@ -44,16 +44,18 @@ interface TrainingContextValue {
   generateBoth: (prompt: string, maxTokens?: number, temperature?: number) => Promise<{ A: GenerationResult; B: GenerationResult }>;
 }
 
+// Slides 1 -> 4 (0% -> 29%): Shared Hebrew Pre-Training (BOTH models identical!)
+// Slides 5 -> 9 (42% -> 100%): Divergent Fine-Tuning (Scientist vs. Artist!)
 const SLIDE_MILESTONES: Record<number, number> = {
-  0: 0.0,   // Slide 1: Untrained Epoch 0 gibberish!
-  1: 0.14,  // Slide 2: Early noisy Hebrew
-  2: 0.28,  // Slide 3: First tiny clues
-  3: 0.42,  // Slide 4: Emerging phrases
-  4: 0.56,  // Slide 5: Clear vocabulary
-  5: 0.70,  // Slide 6: Neural Net — fluent vibes
-  6: 0.84,  // Slide 7: Transformer — unmistakable clues
-  7: 0.94,  // Slide 8: Training Loop — nearly 100% sharp
-  8: 1.0,   // Slide 9: Reveal (100%)
+  0: 0.0,   // Slide 1: Untrained Step 0 — pure random characters!
+  1: 0.07,  // Slide 2: Step ~63 — discovering spaces & Hebrew letters (shared)
+  2: 0.17,  // Slide 3: Step ~153 — Hebrew pseudo-words (shared)
+  3: 0.29,  // Slide 4: Step ~260 — end of Shared Pre-Training! Both speak everyday Hebrew!
+  4: 0.45,  // Slide 5: Step ~405 — Fine-Tuning starts! First tiny hints emerge
+  5: 0.62,  // Slide 6: Step ~558 — Clearer divergence
+  6: 0.78,  // Slide 7: Step ~702 — Strong contrasting phrases
+  7: 0.90,  // Slide 8: Step ~810 — Almost 100% fluent!
+  8: 1.0,   // Slide 9: Reveal (100% — Step 900!)
   9: 1.0,   // Slide 10: Finale (100%)
 };
 
@@ -161,8 +163,9 @@ export const TrainingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       attachWorkerHandlers(wA, 'A');
       attachWorkerHandlers(wB, 'B');
 
+      // Both start from the EXACT same random seed so Shared Pre-Training (Slides 1-4) is 100% identical!
       wA.postMessage({ type: 'INIT', dataset: resA, seed: 101 });
-      wB.postMessage({ type: 'INIT', dataset: resB, seed: 202 });
+      wB.postMessage({ type: 'INIT', dataset: resB, seed: 101 });
     }
 
     boot().catch((err) => console.error('Failed to initialize ML workers:', err));
@@ -207,40 +210,37 @@ export const TrainingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setLossHistory([]);
     setCheckInHistory([]);
     workerARef.current?.postMessage({ type: 'RESET', dataset: datasetA, seed: 101 });
-    workerBRef.current?.postMessage({ type: 'RESET', dataset: datasetB, seed: 202 });
+    workerBRef.current?.postMessage({ type: 'RESET', dataset: datasetB, seed: 101 });
   }, [datasetA, datasetB]);
 
   const uploadCustomDataset = useCallback((slot: 'A' | 'B', name: string, rawText: string) => {
-    const sentences = rawText
-      .split(/(?<=[.!?])\s+|\n+/)
-      .map((s) => s.trim())
-      .filter((s) => s.split(/\s+/).length >= 4);
+    const cleaned = rawText.trim();
+    if (cleaned.length < 40) return;
 
-    if (sentences.length < 5) return;
-
+    const basePretrain = datasetA?.pretrainText ?? cleaned;
     const custom: DatasetPayload = {
       id: `custom_${slot}_${Date.now()}`,
       realName: name,
       subtitle: 'טקסט מותאם אישית שהועלה לכיתה',
       emoji: slot === 'A' ? '📄' : '📘',
-      accentColor: slot === 'A' ? '#f59e0b' : '#ef4444',
+      accentColor: slot === 'A' ? '#06b6d4' : '#ec4899',
       source: 'קובץ טקסט מקומי',
-      articles: [name],
-      sentenceCount: sentences.length,
-      wordCount: sentences.reduce((acc, s) => acc + s.split(/\s+/).length, 0),
-      sentences,
+      pretrainText: basePretrain,
+      finetuneText: cleaned.slice(0, 1400),
+      wordCount: cleaned.split(/\s+/).length,
+      charCount: cleaned.length,
     };
 
     if (slot === 'A') {
       setDatasetA(custom);
-      workerARef.current?.postMessage({ type: 'RESET', dataset: custom, seed: 303 });
+      workerARef.current?.postMessage({ type: 'RESET', dataset: custom, seed: 101 });
       setTimeout(() => workerARef.current?.postMessage({ type: 'TRAIN_TO', targetProgress: 1.0 }), 120);
     } else {
       setDatasetB(custom);
-      workerBRef.current?.postMessage({ type: 'RESET', dataset: custom, seed: 404 });
+      workerBRef.current?.postMessage({ type: 'RESET', dataset: custom, seed: 101 });
       setTimeout(() => workerBRef.current?.postMessage({ type: 'TRAIN_TO', targetProgress: 1.0 }), 120);
     }
-  }, []);
+  }, [datasetA]);
 
   const askBoth = useCallback(
     async (question: string, temperature = 0.7, recordSlideIndex?: number) => {

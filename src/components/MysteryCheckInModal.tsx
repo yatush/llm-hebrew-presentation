@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, Send, Sparkles, X, HelpCircle, History, RefreshCw } from 'lucide-react';
 import { useTraining } from '../context/TrainingContext';
-import type { QAResult } from '../ml/languageModel';
+import type { QAResult } from '../ml/charTransformer';
 import { soundEngine } from '../audio/soundEngine';
 
 interface MysteryCheckInModalProps {
@@ -11,11 +11,11 @@ interface MysteryCheckInModalProps {
 }
 
 const MYSTERY_QUESTIONS = [
-  'הדרך הכי טובה להבין את העולם היא',
-  'כדי ליצור משהו חדש צריך',
-  'הדבר הכי חשוב בעבודה שלי הוא',
-  'במהלך ההיסטוריה אנשים גילו כי',
-  'התוצאה הכי מדהימה מתקבלת כאשר',
+  'בבוקר אני ',
+  'עם החברים שלי אני אוהב ',
+  'כשיש לי בעיה קשה אני ',
+  'בחופש הכי כיף לצאת ',
+  'הדבר הכי חשוב בעבודה שלי הוא ',
 ];
 
 /**
@@ -219,7 +219,7 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
               <div className="flex-1 flex items-center">
                 {resultA ? (
                   <p className="text-lg md:text-xl font-medium text-white leading-relaxed">
-                    "{streamedA}"
+                    "<span className="text-violet-300/80">{question}</span>{streamedA}"
                   </p>
                 ) : (
                   <p className="text-slate-400 text-sm">
@@ -247,7 +247,7 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
               <div className="flex-1 flex items-center">
                 {resultB ? (
                   <p className="text-lg md:text-xl font-medium text-white leading-relaxed">
-                    "{streamedB}"
+                    "<span className="text-cyan-300/80">{question}</span>{streamedB}"
                   </p>
                 ) : (
                   <p className="text-slate-400 text-sm">
