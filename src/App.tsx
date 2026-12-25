@@ -6,6 +6,7 @@ import { Slide02NextWord } from './slides/Slide02NextWord';
 import { Slide03Tokens } from './slides/Slide03Tokens';
 import { Slide04Embeddings } from './slides/Slide04Embeddings';
 import { Slide05Attention } from './slides/Slide05Attention';
+import { Slide06NeuralNet } from './slides/Slide06NeuralNet';
 import { Slide06Transformer } from './slides/Slide06Transformer';
 import { Slide07TrainingLoop } from './slides/Slide07TrainingLoop';
 import { Slide08Reveal } from './slides/Slide08Reveal';
@@ -63,18 +64,28 @@ const SLIDES: SlideMeta[] = [
     component: <Slide05Attention />,
   },
   {
+    id: 'neural-net',
+    title: 'שלב 4: רשת נוירונים — איך מוח דיגיטלי חושב?',
+    shortTitle: 'רשת נוירונים',
+    mood: 'discovery',
+    showMysteryCheckIn: true,
+    presenterNote:
+      'שחקו עם הסליידרים של השמש/חום/חברים והראו איך החיבורים נדלקים. לחצו על "בלבל משקולות" כדי להראות שבלי אימון הרשת מתבלבלת! בסוף בדקו שוב את האורחים המסתוריים!',
+    component: <Slide06NeuralNet />,
+  },
+  {
     id: 'transformer',
-    title: 'שלב 4: הטרנספורמר (Transformer)',
+    title: 'שלב 5: הטרנספורמר (Transformer)',
     shortTitle: 'הטרנספורמר',
     mood: 'discovery',
     showMysteryCheckIn: true,
     presenterNote:
-      'עברו על 5 תחנות פס הייצור. לתלמידים מתקדמים פתחו את ההעמקה ועברו על LayerNorm, Residual Connections, SwiGLU ו-Causal Mask. בסוף בדקו את האורחים (82%)!',
+      'עברו על 5 תחנות פס הייצור. לתלמידים מתקדמים פתחו את ההעמקה ועברו על LayerNorm, Residual Connections, SwiGLU ו-Causal Mask. בסוף בדקו את האורחים!',
     component: <Slide06Transformer />,
   },
   {
     id: 'training',
-    title: 'שלב 5: איך מאמנים מודל? (Training Loop)',
+    title: 'שלב 6: איך מאמנים מודל? (Training Loop)',
     shortTitle: 'איך מאמנים?',
     mood: 'mystery',
     showMysteryCheckIn: true,

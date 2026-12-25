@@ -45,14 +45,15 @@ interface TrainingContextValue {
 
 const SLIDE_MILESTONES: Record<number, number> = {
   0: 0.0,   // Slide 1: Untrained Epoch 0 gibberish!
-  1: 0.16,  // Slide 2: Early noisy Hebrew
-  2: 0.32,  // Slide 3: First tiny clues
-  3: 0.48,  // Slide 4: Emerging phrases
-  4: 0.65,  // Slide 5: Clear vocabulary
-  5: 0.82,  // Slide 6: Fluent domain vibes
-  6: 0.94,  // Slide 7: Nearly 100% sharp
-  7: 1.0,   // Slide 8: Reveal (100%)
-  8: 1.0,   // Slide 9: Finale (100%)
+  1: 0.14,  // Slide 2: Early noisy Hebrew
+  2: 0.28,  // Slide 3: First tiny clues
+  3: 0.42,  // Slide 4: Emerging phrases
+  4: 0.56,  // Slide 5: Clear vocabulary
+  5: 0.70,  // Slide 6: Neural Net — fluent vibes
+  6: 0.84,  // Slide 7: Transformer — unmistakable clues
+  7: 0.94,  // Slide 8: Training Loop — nearly 100% sharp
+  8: 1.0,   // Slide 9: Reveal (100%)
+  9: 1.0,   // Slide 10: Finale (100%)
 };
 
 const TrainingContext = createContext<TrainingContextValue | null>(null);
