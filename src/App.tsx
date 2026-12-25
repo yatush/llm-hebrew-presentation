@@ -2,6 +2,7 @@ import React from 'react';
 import { TrainingProvider } from './context/TrainingContext';
 import { SlideDeck, type SlideMeta } from './components/SlideDeck';
 import { Slide01Intro } from './slides/Slide01Intro';
+import { Slide02BigPicture } from './slides/Slide02BigPicture';
 import { Slide02NextWord } from './slides/Slide02NextWord';
 import { Slide03Tokens } from './slides/Slide03Tokens';
 import { Slide04Embeddings } from './slides/Slide04Embeddings';
@@ -20,77 +21,101 @@ const SLIDES: SlideMeta[] = [
     mood: 'mystery',
     showMysteryCheckIn: true,
     presenterNote:
-      'הציגו את שני האורחים המסתוריים (אורח א׳ ואורח ב׳) בלי להזכיר בינה מלאכותית או ספרים! לחצו למטה על "בדוק את האורחים המסתוריים" כדי להראות שכרגע (0%) הם מדברים קשקוש מוחלט.',
+      'הציגו את שני האורחים המסתוריים (אורח א׳ ואורח ב׳) בלי להזכיר בינה מלאכותית! לחצו למטה על "בדוק את האורחים המסתוריים" כדי להראות שכרגע (0%) הם מדברים רעש מוחלט.',
     component: <Slide01Intro />,
   },
   {
-    id: 'next-word',
-    title: 'משחק הניחוש: חיזוי המילה הבאה',
-    shortTitle: 'משחק הניחוש',
+    id: 'big-picture',
+    title: 'התמונה הגדולה: מפת המסע של בינה מלאכותית',
+    shortTitle: 'התמונה הגדולה',
     mood: 'discovery',
     showMysteryCheckIn: true,
     presenterNote:
-      'תנו לתלמידים לנחש בקול לפני שלוחצים "חשוף את הניחושים". לתלמידים סקרנים — פתחו "רוצים להעמיק? 🔬" ושחקו עם סליידר הטמפרטורה. בסוף השקופית בדקו את האורחים (16%)!',
+      'עברו בזריזות על 7 התחנות כדי שהתלמידים יבינו את התהליך השלם לפני שצוללים פנימה. הסבירו שפס המפה יישאר למעלה בכל שקופית כדי שנדע תמיד איפה אנחנו!',
+    component: <Slide02BigPicture />,
+  },
+  {
+    id: 'next-word',
+    title: 'תחנה 1: משחק הניחוש (חיזוי המילה הבאה)',
+    shortTitle: 'משחק הניחוש',
+    mood: 'discovery',
+    showMysteryCheckIn: true,
+    mapStage: 0,
+    bigPictureBridge: 'המטרה של כל המכונה: לנחש את המילה הבאה אחת בכל פעם!',
+    presenterNote:
+      'תנו לתלמידים לבחור מילים ולראות איך המודל בונה משפט שלם צעד אחר צעד. בסוף השקופית בדקו את האורחים — הם רק מתחילים לגלות רווחים ואותיות בעברית!',
     component: <Slide02NextWord />,
   },
   {
     id: 'tokens',
-    title: 'שלב 1: טוקנים — איך מחשב קורא מילים?',
+    title: 'תחנה 2: טוקנים — איך מחשב קורא מילים?',
     shortTitle: 'טוקנים',
     mood: 'discovery',
     showMysteryCheckIn: true,
+    mapStage: 1,
+    bigPictureBridge: 'כדי לנחש מילים, המחשב חייב קודם להפוך אותן למספרים (טוקנים).',
     presenterNote:
-      'בקשו מתלמיד לתת את שמו או משפט מצחיק והקלידו אותו בתיבה. הראו את ההבדל בין מילים שלמות לתתי-מילים. בסוף השקופית בדקו שוב את האורחים (32%) — הרמזים הראשונים מתחילים להופיע!',
+      'הקלידו שם של תלמיד או משפט מצחיק והראו איך הוא נחתך לטוקנים ומספרים. בסוף השקופית בדקו את האורחים — שניהם עדיין לומדים עברית משותפת!',
     component: <Slide03Tokens />,
   },
   {
     id: 'embeddings',
-    title: 'שלב 2: מפת הטוקנים (Embeddings)',
+    title: 'תחנה 3: מפת הטוקנים (Embeddings)',
     shortTitle: 'מפת הטוקנים',
     mood: 'discovery',
     showMysteryCheckIn: true,
+    mapStage: 2,
+    bigPictureBridge: 'קיבלנו מספרים — עכשיו ממקמים אותם על מפת משמעות כך שמילים דומות גרות קרוב.',
     presenterNote:
-      'לחצו על מילים במפה והראו שפיצה גרה ליד גלידה וכלב ליד חתול. בהעמקה: הראו מלך − גבר + אישה ≈ מלכה ואת Positional Encoding. בסוף השקופית בדקו את האורחים (48%)!',
+      'לחצו על מילים במפה והראו שפיצה גרה ליד גלידה. בסוף השקופית בדקו את האורחים — שניהם כבר מדברים עברית יומיומית כמעט זהה (סיום ה-Pre-Training המשותף)!',
     component: <Slide04Embeddings />,
   },
   {
     id: 'attention',
-    title: 'שלב 3: קשב (Self-Attention)',
+    title: 'תחנה 4: קשב (Self-Attention)',
     shortTitle: 'קשב (Attention)',
     mood: 'discovery',
     showMysteryCheckIn: true,
+    mapStage: 3,
+    bigPictureBridge: 'המודל מכיר כל טוקן בנפרד — עכשיו המילים במשפט צריכות "לדבר" ביניהן!',
     presenterNote:
-      'לחצו על "הוא" כדי להראות שהוא מקשיב ל"הילד" ולא ל"הכדור". בהעמקה: הסבירו Q, K, V והראו את מטריצת הקשב. בסוף השקופית בדקו את האורחים (65%) — הכיתה כבר תתחיל לנחש!',
+      'לחצו על "רעב" מול "טעים" כדי להראות איך קרן האור קופצת מ"הילד" ל"התפוח"! בסוף בדקו את האורחים — כאן מתחיל ה-Fine-Tuning והם מתחילים להיפרד!',
     component: <Slide05Attention />,
   },
   {
     id: 'neural-net',
-    title: 'שלב 4: רשת נוירונים — איך מוח דיגיטלי חושב?',
+    title: 'תחנה 5: רשת נוירונים — איך מוח דיגיטלי מחליט?',
     shortTitle: 'רשת נוירונים',
     mood: 'discovery',
     showMysteryCheckIn: true,
+    mapStage: 4,
+    bigPictureBridge: 'אחרי שהמילים דיברו ביניהן — רשת הנוירונים שולפת ידע ומחליטה מה להדליק.',
     presenterNote:
-      'שחקו עם הסליידרים של השמש/חום/חברים והראו איך החיבורים נדלקים. לחצו על "בלבל משקולות" כדי להראות שבלי אימון הרשת מתבלבלת! בסוף בדקו שוב את האורחים המסתוריים!',
+      'לחצו על 4 התרחישים (ים, כדורגל, קולנוע, גיימינג) והראו איך כל שילוב קלטים מדליק החלטה אחרת! לחצו "בלבל משקולות" להראות מה קורה בלי אימון.',
     component: <Slide06NeuralNet />,
   },
   {
     id: 'transformer',
-    title: 'שלב 5: הטרנספורמר (Transformer)',
+    title: 'תחנה 6: הטרנספורמר — המכונה השלמה!',
     shortTitle: 'הטרנספורמר',
     mood: 'discovery',
     showMysteryCheckIn: true,
+    mapStage: 5,
+    bigPictureBridge: 'מחברים את כל תחנות 1–5 לפס ייצור אחד שחוזר על עצמו עשרות פעמים!',
     presenterNote:
-      'עברו על 5 תחנות פס הייצור. לתלמידים מתקדמים פתחו את ההעמקה ועברו על LayerNorm, Residual Connections, SwiGLU ו-Causal Mask. בסוף בדקו את האורחים!',
+      'לחצו "שגר משפט! 🚀" כדי לראות את כל 5 התחנות שלמדנו עובדות יחד כטרנספורמר אחד! בסוף בדקו את האורחים — הרמזים כבר ממש ברורים!',
     component: <Slide06Transformer />,
   },
   {
     id: 'training',
-    title: 'שלב 6: איך מאמנים מודל? (Training Loop)',
+    title: 'תחנה 7: איך המכונה לומדת? (Training Loop)',
     shortTitle: 'איך מאמנים?',
     mood: 'mystery',
     showMysteryCheckIn: true,
+    mapStage: 6,
+    bigPictureBridge: 'בנינו את המכונה — אבל בהתחלה היא טיפשה! ככה היא מתקנת משקולות ולומדת.',
     presenterNote:
-      'לחצו כמה פעמים על "אמן עוד צעד!" והדגישו את כלל הזהב למטה: "מודל יודע רק את מה שהוא קרא". בדקו בפעם האחרונה את האורחים (94%) לפני החשיפה!',
+      'הראו את כלל הזהב: "מודל יודע רק את מה שהוא קרא!" בדקו בפעם האחרונה את האורחים לפני החשיפה!',
     component: <Slide07TrainingLoop />,
   },
   {
@@ -99,8 +124,10 @@ const SLIDES: SlideMeta[] = [
     shortTitle: 'החשיפה!',
     mood: 'finale',
     showMysteryCheckIn: false,
+    mapStage: 7,
+    bigPictureBridge: 'הכול מתחבר: שני טרנספורמרים אמיתיים התאמנו כאן מולכם (Pre-Training → Fine-Tuning)!',
     presenterNote:
-      'תנו לכיתה לצעוק את הניחושים שלהם (מדען ואמן!) — ואז לחצו על כפתור החשיפה! הסבירו ששני מודלים אמיתיים התאמנו ממש כאן בדפדפן לאורך כל המצגת והצביעו על גרף ה-Loss החי!',
+      'תנו לכיתה לצעוק את הניחושים שלהם (מדען ואמן!) — ואז לחצו על כפתור החשיפה והראו את גרף ה-Loss עם קו תחילת ה-Fine-Tuning!',
     component: <Slide08Reveal />,
   },
   {
@@ -110,7 +137,7 @@ const SLIDES: SlideMeta[] = [
     mood: 'finale',
     showMysteryCheckIn: false,
     presenterNote:
-      'העבירו את השליטה לכיתה! שאלו שאלות פתוחות, עברו למצב "השלמת משפט" כדי להראות את 5 המילים המובילות והאחוזים, ושחקו עם הטמפרטורה!',
+      'העבירו את השליטה לכיתה! נסו התחלות משפט שונות ושחקו עם הטמפרטורה כדי לראות את ההבדל בין המדען לאמן!',
     component: <Slide09Finale />,
   },
 ];

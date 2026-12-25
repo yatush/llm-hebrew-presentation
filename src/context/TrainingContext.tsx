@@ -44,19 +44,20 @@ interface TrainingContextValue {
   generateBoth: (prompt: string, maxTokens?: number, temperature?: number) => Promise<{ A: GenerationResult; B: GenerationResult }>;
 }
 
-// Slides 1 -> 4 (0% -> 19%): Shared Hebrew Pre-Training (Steps 0 -> 260, BOTH models identical!)
-// Slides 5 -> 9 (35% -> 100%): Divergent Fine-Tuning (Steps 260 -> 1350 -> Loss ~0.08!)
+// Slides 1 -> 5 (0% -> 19%): Shared Hebrew Pre-Training (Steps 0 -> 260, BOTH models identical!)
+// Slides 6 -> 10 (35% -> 100%): Divergent Fine-Tuning (Steps 260 -> 1350 -> Loss ~0.11!)
 const SLIDE_MILESTONES: Record<number, number> = {
-  0: 0.0,   // Slide 1: Untrained Step 0 — pure random characters!
-  1: 0.05,  // Slide 2: Step ~68 — discovering spaces & Hebrew letters (shared)
-  2: 0.12,  // Slide 3: Step ~162 — Hebrew pseudo-words (shared)
-  3: 0.19,  // Slide 4: Step ~260 — end of Shared Pre-Training! Both speak everyday Hebrew!
-  4: 0.36,  // Slide 5: Step ~486 — Fine-Tuning starts! First tiny hints emerge
-  5: 0.54,  // Slide 6: Step ~729 — Clearer divergence
-  6: 0.72,  // Slide 7: Step ~972 — Strong contrasting phrases
-  7: 0.88,  // Slide 8: Step ~1188 — Crisp Hebrew!
-  8: 1.0,   // Slide 9: Reveal (100% — Step 1350!)
-  9: 1.0,   // Slide 10: Finale (100%)
+  0: 0.0,   // Slide 1 (Intro): Untrained Step 0 — pure random characters!
+  1: 0.04,  // Slide 2 (Big Picture): Step ~54 — early spaces & letters (shared)
+  2: 0.09,  // Slide 3 (Next Word): Step ~121 — Hebrew syllables (shared)
+  3: 0.14,  // Slide 4 (Tokens): Step ~189 — broken Hebrew words (shared)
+  4: 0.19,  // Slide 5 (Embeddings): Step ~260 — end of Shared Pre-Training! Both speak everyday Hebrew!
+  5: 0.36,  // Slide 6 (Attention): Step ~486 — Fine-Tuning starts! First tiny hints emerge
+  6: 0.54,  // Slide 7 (Neural Net): Step ~729 — Clearer divergence
+  7: 0.72,  // Slide 8 (Transformer): Step ~972 — Strong contrasting phrases
+  8: 0.88,  // Slide 9 (Training Loop): Step ~1188 — Crisp Hebrew!
+  9: 1.0,   // Slide 10 (Reveal): 100% — Step 1350!
+  10: 1.0,  // Slide 11 (Finale): 100%
 };
 
 const TrainingContext = createContext<TrainingContextValue | null>(null);

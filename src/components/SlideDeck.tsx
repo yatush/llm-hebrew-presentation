@@ -22,8 +22,23 @@ export interface SlideMeta {
   mood: 'mystery' | 'discovery' | 'finale';
   presenterNote: string;
   showMysteryCheckIn: boolean;
+  /** Optional 1-line bridge showing how this slide connects to the Big Picture */
+  bigPictureBridge?: string;
+  /** Optional index (0..6) in the 7-station Big Picture Map for the persistent top strip */
+  mapStage?: number;
   component: React.ReactNode;
 }
+
+const BIG_MAP_STAGES = [
+  { label: '1. ניחוש', slideIdx: 2 },
+  { label: '2. טוקנים', slideIdx: 3 },
+  { label: '3. מפה', slideIdx: 4 },
+  { label: '4. קשב', slideIdx: 5 },
+  { label: '5. נוירונים', slideIdx: 6 },
+  { label: '6. טרנספורמר', slideIdx: 7 },
+  { label: '7. אימון', slideIdx: 8 },
+  { label: '🎭 חשיפה', slideIdx: 9 },
+];
 
 interface SlideDeckProps {
   slides: SlideMeta[];
@@ -184,6 +199,44 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
           </button>
         </div>
       </header>
+
+      {/* Persistent Big-Picture Journey Strip (shows WHERE we are in the overall LLM process!) */}
+      {typeof slide.mapStage === 'number' && (
+        <div className="relative z-20 px-5 py-2 border-b border-slate-800/70 bg-slate-900/65 backdrop-blur-md">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1 overflow-x-auto">
+              {BIG_MAP_STAGES.map((st, idx) => {
+                const isHere = idx === slide.mapStage;
+                const isDone = idx < (slide.mapStage ?? -1);
+                return (
+                  <button
+                    key={st.label}
+                    onClick={() => {
+                      soundEngine.playTransition();
+                      setCurrent(st.slideIdx);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
+                      isHere
+                        ? 'bg-gradient-to-l from-violet-600 to-cyan-600 text-white shadow ring-1 ring-white/30'
+                        : isDone
+                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 hover:bg-emerald-500/25'
+                        : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {isDone ? '✓ ' : isHere ? '📍 ' : ''}
+                    {st.label}
+                  </button>
+                );
+              })}
+            </div>
+            {slide.bigPictureBridge && (
+              <div className="text-xs font-semibold text-cyan-200/90 hidden xl:block">
+                💡 {slide.bigPictureBridge}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Main Slide Viewport */}
       <main className="relative z-10 flex-1 overflow-y-auto px-5 md:px-10 py-5 flex flex-col">
