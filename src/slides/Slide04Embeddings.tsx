@@ -399,82 +399,6 @@ export const Slide04Embeddings: React.FC = () => {
                 );
               })}
 
-            {/* MODE 3: PICK UP THE ARROW PIECE & CARRY IT ONTO THE NEW WORD! */}
-            {mode === 'math' && (
-              <g>
-                {/* Ghost outline of where we measured the jump piece originally (refFrom -> refTo) */}
-                <line
-                  x1={refFromPt.x}
-                  y1={refFromPt.y}
-                  x2={refToPt.x}
-                  y2={refToPt.y}
-                  stroke="#22d3ee"
-                  strokeWidth="1.0"
-                  strokeDasharray="1.8 1.2"
-                  opacity="0.55"
-                />
-
-                {/* THE MOVING ARROW PIECE ("החתיכה של המעבר") — physically lifts off refFrom->refTo and slides onto startPt! */}
-                <g
-                  style={{
-                    transform: `translate(${carryX}px, ${carryY}px)`,
-                    transition: 'transform 1.0s cubic-bezier(0.22, 1, 0.36, 1)',
-                  }}
-                >
-                  <line
-                    x1={refFromPt.x}
-                    y1={refFromPt.y}
-                    x2={refFromPt.x + dx}
-                    y2={refFromPt.y + dy}
-                    stroke="#fbbf24"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    filter="url(#glowNode)"
-                  />
-                  {/* Arrowhead dot */}
-                  <circle cx={refFromPt.x + dx} cy={refFromPt.y + dy} r="1.8" fill="#fbbf24" stroke="#fff" strokeWidth="0.5" />
-                  {/* Floating badge showing exact X-step jump */}
-                  <rect
-                    x={refFromPt.x + dx / 2 - 9}
-                    y={refFromPt.y + dy / 2 - 6.5}
-                    width="18"
-                    height="4.6"
-                    rx="1.5"
-                    fill="#0f172a"
-                    stroke="#fbbf24"
-                    strokeWidth="0.45"
-                  />
-                  <text
-                    x={refFromPt.x + dx / 2}
-                    y={refFromPt.y + dy / 2 - 3.3}
-                    textAnchor="middle"
-                    fill="#fbbf24"
-                    fontSize="2.5"
-                    fontWeight="800"
-                  >
-                    {dx > 0 ? `+${dx} צעדים ימינה` : `${dx} צעדים שמאלה`}
-                  </text>
-                </g>
-
-                {/* Celebratory glow + gliding star landing on resPt at step 2 */}
-                {animStep >= 2 && (
-                  <circle cx={resPt.x} cy={resPt.y} r="6.8" fill="#34d399" opacity="0.32" />
-                )}
-                {animStep >= 1 && (
-                  <circle
-                    cx={cometX}
-                    cy={cometY}
-                    r="3.2"
-                    fill="#34d399"
-                    stroke="#ffffff"
-                    strokeWidth="0.8"
-                    filter="url(#glowNode)"
-                    style={{ transition: 'cx 0.85s cubic-bezier(0.22, 1, 0.36, 1), cy 0.85s cubic-bezier(0.22, 1, 0.36, 1)' }}
-                  />
-                )}
-              </g>
-            )}
-
             {/* Token Nodes */}
             {TOKEN_POINTS.map((wp) => {
               const isSel = mode === 'explore' && wp.token === selected.token;
@@ -518,6 +442,79 @@ export const Slide04Embeddings: React.FC = () => {
                 </g>
               );
             })}
+
+            {/* MODE 3: Rendered LAST so the moving arrow & badge ALWAYS sit cleanly on top (highest z-index)! */}
+            {mode === 'math' && (
+              <g style={{ pointerEvents: 'none' }}>
+                <line
+                  x1={refFromPt.x}
+                  y1={refFromPt.y}
+                  x2={refToPt.x}
+                  y2={refToPt.y}
+                  stroke="#22d3ee"
+                  strokeWidth="1.0"
+                  strokeDasharray="1.8 1.2"
+                  opacity="0.55"
+                />
+
+                <g
+                  style={{
+                    transform: `translate(${carryX}px, ${carryY}px)`,
+                    transition: 'transform 1.0s cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                >
+                  <line
+                    x1={refFromPt.x}
+                    y1={refFromPt.y}
+                    x2={refFromPt.x + dx}
+                    y2={refFromPt.y + dy}
+                    stroke="#fbbf24"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    filter="url(#glowNode)"
+                  />
+                  <circle cx={refFromPt.x + dx} cy={refFromPt.y + dy} r="1.8" fill="#fbbf24" stroke="#fff" strokeWidth="0.5" />
+                  {/* Badge positioned cleanly BELOW the arrow so it never touches the token labels above! */}
+                  <rect
+                    x={refFromPt.x + dx / 2 - 11.5}
+                    y={refFromPt.y + dy / 2 + 2.8}
+                    width="23"
+                    height="5.2"
+                    rx="1.8"
+                    fill="#0f172a"
+                    fillOpacity="0.96"
+                    stroke="#fbbf24"
+                    strokeWidth="0.55"
+                  />
+                  <text
+                    x={refFromPt.x + dx / 2}
+                    y={refFromPt.y + dy / 2 + 6.3}
+                    textAnchor="middle"
+                    fill="#fbbf24"
+                    fontSize="2.45"
+                    fontWeight="800"
+                  >
+                    {dx > 0 ? `+${dx} צעדים ימינה` : `${dx} צעדים שמאלה`}
+                  </text>
+                </g>
+
+                {animStep >= 2 && (
+                  <circle cx={resPt.x} cy={resPt.y} r="6.8" fill="#34d399" opacity="0.32" />
+                )}
+                {animStep >= 1 && (
+                  <circle
+                    cx={cometX}
+                    cy={cometY}
+                    r="3.2"
+                    fill="#34d399"
+                    stroke="#ffffff"
+                    strokeWidth="0.8"
+                    filter="url(#glowNode)"
+                    style={{ transition: 'cx 0.85s cubic-bezier(0.22, 1, 0.36, 1), cy 0.85s cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  />
+                )}
+              </g>
+            )}
           </svg>
         </div>
 
