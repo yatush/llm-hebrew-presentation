@@ -348,7 +348,7 @@ export const Slide02NextWord: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="inline-block px-3.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-xs font-extrabold">
-            שלב 4 מתוך 4 (חלק ב׳) • בוחרים מילה — וממשיכים הלאה!
+            חלק ב׳: מגלים את המספר הבא • שלב 4ב׳ — בוחרים מספר ← ומתרגמים למילה!
           </span>
           <h2 className="text-2xl md:text-4xl font-black text-white mt-1.5">
             בוחרים מילה, מדביקים למשפט — וחוזרים שוב על 4 השלבים!

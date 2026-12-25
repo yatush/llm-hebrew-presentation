@@ -244,7 +244,7 @@ export const Slide02BigPicture: React.FC = () => {
       <div className="flex-1 flex flex-col items-center justify-center py-2 z-10">
         {/* BEAT 0: THE GOAL */}
         {beat === 0 && (
-          <div key="b0" className="w-full max-w-5xl text-center space-y-7 animate-slide-up">
+          <div key="b0" className="w-full max-w-5xl text-center space-y-5 animate-slide-up">
             <div className="inline-block px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-sm font-extrabold">
               התמונה הגדולה • מה המטרה של בינה מלאכותית?
             </div>
@@ -264,13 +264,46 @@ export const Slide02BigPicture: React.FC = () => {
               </span>
             </div>
 
-            <p className="text-lg md:text-2xl text-slate-300 font-medium max-w-3xl mx-auto leading-relaxed">
-              כל המטרה של בינה מלאכותית היא <strong className="text-white">למצוא את המילה הבאה</strong> — מילה אחת בכל פעם.
-              <br />
-              <span className="text-cyan-300 font-bold">
-                בואו נפתח את המכונה ונראה את 4 השלבים שהיא עושה כדי לגלות מה המילה!
-              </span>
+            <p className="text-base md:text-xl text-slate-300 font-medium max-w-3xl mx-auto leading-relaxed">
+              כל המטרה היא <strong className="text-white">למצוא את המילה הבאה</strong> — אבל יש בעיה אחת: <span className="text-violet-300 font-black">המחשב לא מבין מילים, הוא מבין רק מספרים!</span>
             </p>
+
+            {/* Two-Part Big Framing: Part A (Words -> Numbers) | Part B (Find Next Number -> Word) */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl mx-auto text-right">
+              <div className="p-4 rounded-3xl bg-violet-950/35 border-2 border-violet-400/45 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-violet-500/25 border border-violet-400/50 text-violet-200 text-xs font-extrabold">
+                    חלק א׳ • שלבים 1–2
+                  </span>
+                  <span className="text-xs font-bold text-slate-400">המחשב מבין רק מספרים</span>
+                </div>
+                <div className="text-base md:text-lg font-black text-white">
+                  איך מייצגים מילים במספרים שהמחשב יבין?
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <span className="px-2.5 py-1 rounded-xl bg-violet-500/20 text-violet-200">1. תרגום למספרים</span>
+                  <span className="text-slate-500">←</span>
+                  <span className="px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-200">2. משמעות במספרים (אזורים)</span>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-3xl bg-amber-950/30 border-2 border-amber-400/45 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-extrabold">
+                    חלק ב׳ • שלבים 3–4
+                  </span>
+                  <span className="text-xs font-bold text-slate-400">ממספרים חזרה למילה</span>
+                </div>
+                <div className="text-base md:text-lg font-black text-white">
+                  איך מגלים את המספר הבא (שהופך למילה הבאה)?
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                  <span className="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-200">3. מחברים לסיפור</span>
+                  <span className="text-slate-500">←</span>
+                  <span className="px-2.5 py-1 rounded-xl bg-cyan-500/20 text-cyan-200">4. המספר הבא ← המילה הבאה!</span>
+                </div>
+              </div>
+            </div>
           </div>
         )}
 
@@ -278,7 +311,7 @@ export const Slide02BigPicture: React.FC = () => {
         {beat === 1 && (
           <div key="b1" className="w-full max-w-5xl text-center space-y-6 animate-slide-up">
             <div className="inline-block px-4 py-1.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-200 text-sm font-extrabold">
-              שלב 1 מתוך 4 • תרגום למספרים
+              חלק א׳: המחשב מבין רק מספרים • שלב 1 — תרגום למספרים
             </div>
 
             <div className="grid grid-cols-7 gap-2.5 md:gap-4 max-w-4xl mx-auto">
@@ -309,7 +342,7 @@ export const Slide02BigPicture: React.FC = () => {
         {beat === 2 && (
           <div key="b2" className="w-full max-w-5xl text-center space-y-4 animate-slide-up">
             <div className="inline-block px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-sm font-extrabold">
-              שלב 2 מתוך 4 • מה כל מספר אומר? (אזורים של רעיונות)
+              חלק א׳: המחשב מבין רק מספרים • שלב 2 — משמעות במספרים (אזורים של רעיונות)
             </div>
 
             {/* Visual Map Canvas with 3 Organic Idea Clouds / Regions */}
@@ -451,7 +484,7 @@ export const Slide02BigPicture: React.FC = () => {
             {/* Interactive Controls Row */}
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <span className="px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs md:text-sm font-extrabold">
-                שלב 3 מתוך 4 • מחברים לסיפור אחד!
+                חלק ב׳: מגלים את המספר הבא • שלב 3 — מחברים לסיפור אחד!
               </span>
 
               <button
@@ -652,7 +685,7 @@ export const Slide02BigPicture: React.FC = () => {
           <div key="b4" className="w-full max-w-4xl text-center space-y-4 animate-slide-up">
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               <span className="px-4 py-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-extrabold">
-                שלב 4 מתוך 4 • בהינתן שלושת הדברים הקודמים ← בוחרים מילה!
+                חלק ב׳: מגלים את המספר הבא • שלב 4 — בוחרים מספר ← ומתרגמים חזרה למילה!
               </span>
               <button
                 onClick={toggleGender}
@@ -740,7 +773,7 @@ export const Slide02BigPicture: React.FC = () => {
             </div>
 
             <p className="text-base md:text-xl text-slate-200 font-semibold">
-              שינוי קטן מ-<strong>"והוא"</strong> ל-<strong>"והיא"</strong> מזיז את החץ בשלב 3 ← ומשנה את המילה בשלב 4:{' '}
+              המכונה בוחרת את <strong>המספר המנצח</strong> (<span dir="ltr" className="inline-block font-mono text-cyan-300">{pronounIsFem ? '#412' : '#418'}</span>) ומתרגמת אותו חזרה למילה:{' '}
               <span className="text-emerald-300 font-black">
                 "{fullSentencePrefix} {pronounIsFem ? 'העץ!' : 'המלונה!'}"
               </span>
@@ -751,11 +784,13 @@ export const Slide02BigPicture: React.FC = () => {
         {/* BEAT 5: HOW DOES IT LEARN ALL THIS? -> Connects to Training & Mystery Guests */}
         {beat === 5 && (
           <div key="b5" className="w-full max-w-4xl text-center space-y-6 animate-slide-up">
-            <div className="inline-flex flex-wrap items-center justify-center gap-2 px-5 py-2 rounded-full bg-slate-900 border border-slate-700 text-xs md:text-sm font-bold text-slate-200">
-              <span className="text-violet-300">1. תרגום למספרים</span>
+            <div className="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-xs md:text-sm font-bold text-slate-200">
+              <span className="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 text-[11px]">חלק א׳ (מילים ← מספרים):</span>
+              <span className="text-violet-300">1. מספרים</span>
               <span className="text-slate-600">←</span>
               <span className="text-emerald-300">2. אזורי רעיונות</span>
-              <span className="text-slate-600">←</span>
+              <span className="text-slate-700 mx-1">|</span>
+              <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 text-[11px]">חלק ב׳ (המספר הבא ← מילה):</span>
               <span className="text-amber-300">3. חיבור לסיפור</span>
               <span className="text-slate-600">←</span>
               <span className="text-cyan-300">4. בחירת המילה</span>

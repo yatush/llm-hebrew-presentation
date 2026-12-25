@@ -181,11 +181,11 @@ export const Slide06Transformer: React.FC = () => {
     {
       id: 'choose',
       num: 'שלב 4',
-      title: 'משקללים ובוחרים מילה!',
-      preview: isFem ? 'העץ! (68%)' : 'המלונה! (69%)',
+      title: 'המספר הבא ← מילה!',
+      preview: isFem ? '412 ← העץ! (68%)' : '418 ← המלונה! (69%)',
       desc: isFem
-        ? 'רשת הנוירונים משקללת (חתולה + חזרה + בחצר) ובוחרת את המילה המנצחת: "העץ!"'
-        : 'רשת הנוירונים משקללת (כלב + חזר + בחצר) ובוחרת את המילה המנצחת: "המלונה!"',
+        ? 'רשת הנוירונים בוחרת את המספר הבא המנצח (412) ומתרגמת אותו חזרה למילה: "העץ!"'
+        : 'רשת הנוירונים בוחרת את המספר הבא המנצח (418) ומתרגמת אותו חזרה למילה: "המלונה!"',
       color: 'from-cyan-600/35 to-cyan-950/55 border-cyan-400/60',
       kind: 'brain',
     },
@@ -222,7 +222,7 @@ export const Slide06Transformer: React.FC = () => {
   };
 
   return (
-    <div className="w-full rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-pink-500/30 shadow-2xl px-6 md:px-10 py-4 space-y-3">
+    <div className="w-full rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-pink-500/30 shadow-2xl px-6 md:px-10 py-3 space-y-2.5">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div>
@@ -245,7 +245,7 @@ export const Slide06Transformer: React.FC = () => {
       </div>
 
       {/* Sentence Bar + Launch Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-950/85 border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-slate-950/85 border border-slate-800">
         <div className="text-sm md:text-lg font-black text-white flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-slate-400 ml-1">המשפט שנכנס למכונה:</span>
           <span>"החתולה רדפה אחרי הכלב</span>
@@ -284,6 +284,16 @@ export const Slide06Transformer: React.FC = () => {
         </div>
       </div>
 
+      {/* Two-Part Bracket Headers above the 4 Stations */}
+      <div className="hidden md:grid grid-cols-2 gap-3 text-center text-xs font-extrabold">
+        <div className="py-1 px-3 rounded-xl bg-violet-500/15 border border-violet-400/35 text-violet-200">
+          חלק א׳: המחשב מבין רק מספרים — מייצגים את המילים במספרים (שלבים 1–2)
+        </div>
+        <div className="py-1 px-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200">
+          חלק ב׳: מגלים את המספר הבא ← ומתרגמים חזרה למילה! (שלבים 3–4)
+        </div>
+      </div>
+
       {/* 4 Animated Stations matching Slide 2 1-to-1! */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch flex-1">
         {stages.map((stage, idx) => {
@@ -297,7 +307,7 @@ export const Slide06Transformer: React.FC = () => {
                   setIsPlaying(false);
                   setActiveIdx(idx);
                 }}
-                className={`flex-1 h-full p-4 rounded-3xl bg-gradient-to-b border-2 text-center flex flex-col items-center justify-between gap-2.5 transition-all duration-300 cursor-pointer ${
+                className={`flex-1 h-full p-3 rounded-3xl bg-gradient-to-b border-2 text-center flex flex-col items-center justify-between gap-2 transition-all duration-300 cursor-pointer ${
                   stage.color
                 } ${
                   isSel
@@ -342,7 +352,7 @@ export const Slide06Transformer: React.FC = () => {
           </span>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center gap-4">
+        <div className="px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center gap-4">
           <div className="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">
             {renderIcon(activeStage.kind, 'w-6 h-6')}
           </div>

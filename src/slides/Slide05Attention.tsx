@@ -207,7 +207,7 @@ export const Slide05Attention: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="inline-block px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-extrabold">
-            שלב 3 מתוך 4 • מחברים לסיפור אחד
+            חלק ב׳: מגלים את המספר הבא • שלב 3 — מחברים לסיפור אחד
           </span>
           <h2 className="text-2xl md:text-4xl font-black text-white mt-1.5">
             ומה קורה כששניהם זכר? ההקשר מזיז את החץ!

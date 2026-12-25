@@ -124,7 +124,7 @@ export const Slide03Tokens: React.FC = () => {
       <div className="flex items-center justify-between gap-3">
         <div>
           <span className="inline-block px-3 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-200 text-xs font-extrabold">
-            שלב 1 מתוך 4 • תרגום למספרים
+            חלק א׳: המחשב מבין רק מספרים • שלב 1 — תרגום למספרים
           </span>
           <h2 className="text-2xl md:text-3xl font-black text-white mt-1">
             איך מחשב קורא מילים? חותך לחתיכות ומתרגם למספרים!

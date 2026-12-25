@@ -213,7 +213,7 @@ export const Slide06NeuralNet: React.FC = () => {
       <div className="flex items-center justify-between gap-3">
         <div>
           <span className="inline-block px-3 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-xs font-extrabold">
-            שלב 4 מתוך 4 (חלק א׳) • בהינתן 3 השלבים הקודמים ← מחשבים ציונים!
+            חלק ב׳: מגלים את המספר הבא • שלב 4א׳ — משקללים רמזים למספר הבא!
           </span>
           <h2 className="text-xl md:text-3xl font-black text-white mt-1">
             חדר השופטים: איך רשת נוירונים משקללת את הרמזים מהסיפור?

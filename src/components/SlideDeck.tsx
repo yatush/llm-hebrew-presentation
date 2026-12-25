@@ -33,17 +33,25 @@ export interface SlideMeta {
 
 const BIG_MAP_GROUPS = [
   {
-    groupLabel: '4 השלבים במכונה:',
+    groupLabel: 'א׳. מילים ← מספרים:',
+    labelColor: 'text-violet-300',
     items: [
       { label: '1. מספרים', slideIdx: 2, stageId: 0 },
       { label: '2. אזורי רעיונות', slideIdx: 3, stageId: 1 },
-      { label: '3. מחברים לסיפור', slideIdx: 4, stageId: 2 },
-      { label: '4א׳. שקלול רמזים', slideIdx: 5, stageId: 3 },
-      { label: '4ב׳. בוחרים מילה', slideIdx: 6, stageId: 4 },
     ],
   },
   {
-    groupLabel: 'הכול יחד + אימון:',
+    groupLabel: 'ב׳. מגלים את המספר הבא:',
+    labelColor: 'text-amber-300',
+    items: [
+      { label: '3. מחברים לסיפור', slideIdx: 4, stageId: 2 },
+      { label: '4א׳. שקלול רמזים', slideIdx: 5, stageId: 3 },
+      { label: '4ב׳. המילה הבאה', slideIdx: 6, stageId: 4 },
+    ],
+  },
+  {
+    groupLabel: 'הכול יחד:',
+    labelColor: 'text-slate-400',
     items: [
       { label: 'המכונה השלמה', slideIdx: 7, stageId: 5 },
       { label: 'איך לומדים?', slideIdx: 8, stageId: 6 },
@@ -221,7 +229,7 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
               {BIG_MAP_GROUPS.map((grp, gIdx) => (
                 <div key={grp.groupLabel} className="flex items-center gap-1 shrink-0">
                   {gIdx > 0 && <span className="text-slate-700 mx-0.5">|</span>}
-                  <span className="text-[10px] font-extrabold text-slate-400 hidden sm:inline">
+                  <span className={`text-[10px] font-extrabold hidden sm:inline ${grp.labelColor}`}>
                     {grp.groupLabel}
                   </span>
                   {grp.items.map((st) => {
