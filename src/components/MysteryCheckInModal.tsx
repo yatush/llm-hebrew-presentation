@@ -77,7 +77,7 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
     setQuestion(q);
     setLoading(true);
     try {
-      const { A, B } = await askBoth(q, 0.75, slideIndex);
+      const { A, B } = await askBoth(q, 0.42, slideIndex);
       setResultA(A);
       setResultB(B);
       setAskNonce((n) => n + 1);

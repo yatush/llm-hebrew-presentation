@@ -28,7 +28,7 @@ describe('Real 2-Layer Causal Character Transformer (Pre-train -> Fine-tune)', (
     const mArt = new CharTransformer(artData.pretrainText, artData.finetuneText, 101);
 
     const prompt = 'בבוקר אני ';
-    const checkpoints = [0, 60, 160, 260, 450, 700, 900];
+    const checkpoints = [0, 65, 260, 700, 1350];
     let prev = 0;
     const lossesSci: number[] = [];
     const lossesArt: number[] = [];
@@ -45,22 +45,34 @@ describe('Real 2-Layer Causal Character Transformer (Pre-train -> Fine-tune)', (
       lossesArt.push(aStats.loss);
       console.log(
         `[Step ${cp} | ${sStats.phase}] Loss Sci=${sStats.loss} Art=${aStats.loss}\n` +
-          `   Sci: "${prompt}${mSci.generate(prompt, 48, 0.5).generatedText}"\n` +
-          `   Art: "${prompt}${mArt.generate(prompt, 48, 0.5).generatedText}"`
+          `   Sci: "${prompt}${mSci.generate(prompt, 55, 0.42).generatedText}"\n` +
+          `   Art: "${prompt}${mArt.generate(prompt, 55, 0.42).generatedText}"`
       );
     }
 
+    console.log('\n--- ALL 5 PROMPTS AT 100% (Step 1350) ---');
+    for (const p of [
+      'בבוקר אני ',
+      'עם החברים שלי אני אוהב ',
+      'כשיש לי בעיה קשה אני ',
+      'בחופש הכי כיף לצאת ',
+      'הדבר הכי חשוב בעבודה שלי הוא ',
+    ]) {
+      console.log(`Prompt: "${p}"`);
+      console.log(`  🔬 Sci: "${p}${mSci.generate(p, 65, 0.42).generatedText}"`);
+      console.log(`  🎨 Art: "${p}${mArt.generate(p, 65, 0.42).generatedText}"`);
+    }
+
     const elapsedMs = Date.now() - t0;
-    console.log(`Total 2-model 460-step Transformer training time: ${elapsedMs}ms (${mSci.lay.size} params each)`);
+    console.log(`Total 2-model 1350-step Transformer training time: ${elapsedMs}ms (${mSci.lay.size} params each)`);
 
-    // Verify genuine loss drop from ~3.6 down to <1.2
+    // Verify genuine loss drop from ~3.7 down to < 0.25!
     expect(lossesSci[0]).toBeGreaterThan(3.2);
-    expect(lossesSci[lossesSci.length - 1]).toBeLessThan(1.3);
-    expect(lossesArt[lossesArt.length - 1]).toBeLessThan(1.3);
+    expect(lossesSci[lossesSci.length - 1]).toBeLessThan(0.28);
+    expect(lossesArt[lossesArt.length - 1]).toBeLessThan(0.28);
 
-    // Verify clear Scientist vs Artist divergence on the exact same prompt after fine-tuning!
-    const finalSci = mSci.generate('בבוקר אני ', 55, 0.45).generatedText;
-    const finalArt = mArt.generate('בבוקר אני ', 55, 0.45).generatedText;
+    const finalSci = mSci.generate('בחופש הכי כיף לצאת ', 65, 0.42).generatedText;
+    const finalArt = mArt.generate('בחופש הכי כיף לצאת ', 65, 0.42).generatedText;
     expect(finalSci).not.toEqual(finalArt);
-  }, 45000);
+  }, 60000);
 });

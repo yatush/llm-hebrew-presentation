@@ -328,18 +328,18 @@ export const Slide08Reveal: React.FC = () => {
               <text x="40" y="182" fill="#94a3b8" fontSize="10">שקופית 1 (0%)</text>
               <text x="530" y="182" fill="#94a3b8" fontSize="10">100% מאומן</text>
 
-              {/* Vertical dashed marker where Shared Pre-Training ends & Fine-Tuning begins (29%) */}
+              {/* Vertical dashed marker where Shared Pre-Training ends & Fine-Tuning begins (19%) */}
               <line
-                x1={toX(0.29)}
+                x1={toX(0.19)}
                 y1={18}
-                x2={toX(0.29)}
+                x2={toX(0.19)}
                 y2={165}
                 stroke="#22d3ee"
                 strokeWidth="1.5"
                 strokeDasharray="4 4"
                 opacity="0.7"
               />
-              <text x={toX(0.29) + 6} y="28" fill="#22d3ee" fontSize="9.5" fontWeight="700">
+              <text x={toX(0.19) + 6} y="28" fill="#22d3ee" fontSize="9.5" fontWeight="700">
                 ⚡ תחילת Fine-Tuning (שקופית 5)
               </text>
 

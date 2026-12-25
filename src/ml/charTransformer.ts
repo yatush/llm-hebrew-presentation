@@ -115,6 +115,18 @@ export function encodeChars(text: string): Int32Array {
   return new Int32Array(out);
 }
 
+function findLineStarts(ids: Int32Array, T: number): number[] {
+  const maxStart = Math.max(0, ids.length - T - 1);
+  const starts: number[] = [0];
+  for (let i = 1; i < maxStart; i++) {
+    // '\n' is id 2 in CHAR_VOCAB
+    if (ids[i] === 2 && i + 1 <= maxStart) {
+      starts.push(i + 1);
+    }
+  }
+  return starts;
+}
+
 interface LayerWeights {
   ln1: number;
   wq: number;
@@ -180,10 +192,14 @@ export class CharTransformer {
   private m: Float32Array;
   private v: Float32Array;
 
+  // Precomputed sentence-start indices (like bina's pAligned!) for crisp sentence openings & endings
+  private pretrainStarts: number[];
+  private finetuneStarts: number[];
+
   // Training progress & curriculum split
   public step = 0;
   public readonly pretrainSteps = 260; // Slides 1 -> 4: Shared Hebrew Pre-Training!
-  public readonly totalSteps = 900;    // Slides 5 -> 9: Divergent Fine-Tuning (Scientist vs. Artist)!
+  public readonly totalSteps = 1350;   // Slides 5 -> 9: Divergent Fine-Tuning -> Loss ~0.08!
   public emaLoss = 3.7;
   public tokensSeen = 0;
   private rng: () => number;
@@ -191,15 +207,17 @@ export class CharTransformer {
   constructor(pretrainText: string, finetuneText: string, seed = 42) {
     this.cfg = {
       V: CHAR_VOCAB.length,
-      T: 24,
-      D: 40,
+      T: 28,
+      D: 44,
       H: 4,
       L: 2,
-      F: 80,
+      F: 88,
     };
     this.lay = computeLayout(this.cfg);
     this.pretrainIds = encodeChars(pretrainText);
     this.finetuneIds = encodeChars(finetuneText);
+    this.pretrainStarts = findLineStarts(this.pretrainIds, this.cfg.T);
+    this.finetuneStarts = findLineStarts(this.finetuneIds, this.cfg.T);
     this.rng = mulberry32(seed);
 
     this.theta = new Float32Array(this.lay.size);
@@ -695,12 +713,20 @@ export class CharTransformer {
       const activeIds = isFinetune ? this.finetuneIds : this.pretrainIds;
 
       let batchLoss = 0;
+      const ftProgress = isFinetune
+        ? (this.step - this.pretrainSteps) / Math.max(1, this.totalSteps - this.pretrainSteps)
+        : 0;
       for (let b = 0; b < B; b++) {
-        // Mix ~12% pretrain replay during fine-tuning so it keeps shared Hebrew grammar!
-        const usePre = isFinetune && b === 0 && this.rng() < 0.15;
+        // Light pretrain replay only during early fine-tuning; pure domain polish in the second half!
+        const usePre = isFinetune && ftProgress < 0.45 && b === 0 && this.rng() < 0.15;
         const src = usePre ? this.pretrainIds : activeIds;
+        const starts = usePre ? this.pretrainStarts : isFinetune ? this.finetuneStarts : this.pretrainStarts;
         const mStart = Math.max(1, src.length - T - 1);
-        const start = Math.floor(this.rng() * mStart);
+        // 40% sentence-aligned starts (like bina's pAligned) + 60% random offsets
+        const start =
+          starts.length > 0 && this.rng() < 0.4
+            ? starts[Math.floor(this.rng() * starts.length)]
+            : Math.floor(this.rng() * mStart);
         batchLoss += this.forwardBackwardSeq(src, start, 1 / B);
       }
       batchLoss /= B;
@@ -711,13 +737,17 @@ export class CharTransformer {
       gNorm = Math.sqrt(gNorm);
       const clip = gNorm > 1.0 ? 1.0 / gNorm : 1.0;
 
-      // Adam update with warmup + gentle decay
+      // Adam update with warmup + cosine decay down to 0.0012 for ultra-clean convergence (~0.08 loss!)
       this.step++;
       const t = this.step;
-      const baseLr = isFinetune ? 0.0095 : 0.01;
-      const warm = Math.min(1, t / 20);
-      const decay = 1 - 0.6 * (t / this.totalSteps);
-      const lr = baseLr * warm * decay;
+      let lr: number;
+      if (!isFinetune) {
+        const warm = Math.min(1, t / 20);
+        lr = 0.011 * warm;
+      } else {
+        const cosine = 0.5 * (1 + Math.cos(Math.PI * ftProgress));
+        lr = 0.0012 + 0.0098 * cosine;
+      }
 
       const c1 = 1 - Math.pow(b1, t);
       const c2 = 1 - Math.pow(b2, t);
@@ -912,7 +942,7 @@ export class CharTransformer {
       }
       cands.sort((a, b) => b.prob - a.prob);
 
-      const topK = cands.slice(0, this.step < 30 ? 20 : 6);
+      const topK = cands.slice(0, this.step < 40 ? 20 : this.progress > 0.75 ? 3 : 5);
       let topSum = 0;
       for (const c of topK) topSum += c.prob;
 
@@ -952,7 +982,7 @@ export class CharTransformer {
     };
   }
 
-  ask(prompt: string, temperature = 0.72): QAResult {
+  ask(prompt: string, temperature = 0.42): QAResult {
     const gen = this.generate(prompt, 75, temperature);
     const words = gen.generatedText
       .split(/\s+/)

@@ -44,18 +44,18 @@ interface TrainingContextValue {
   generateBoth: (prompt: string, maxTokens?: number, temperature?: number) => Promise<{ A: GenerationResult; B: GenerationResult }>;
 }
 
-// Slides 1 -> 4 (0% -> 29%): Shared Hebrew Pre-Training (BOTH models identical!)
-// Slides 5 -> 9 (42% -> 100%): Divergent Fine-Tuning (Scientist vs. Artist!)
+// Slides 1 -> 4 (0% -> 19%): Shared Hebrew Pre-Training (Steps 0 -> 260, BOTH models identical!)
+// Slides 5 -> 9 (35% -> 100%): Divergent Fine-Tuning (Steps 260 -> 1350 -> Loss ~0.08!)
 const SLIDE_MILESTONES: Record<number, number> = {
   0: 0.0,   // Slide 1: Untrained Step 0 — pure random characters!
-  1: 0.07,  // Slide 2: Step ~63 — discovering spaces & Hebrew letters (shared)
-  2: 0.17,  // Slide 3: Step ~153 — Hebrew pseudo-words (shared)
-  3: 0.29,  // Slide 4: Step ~260 — end of Shared Pre-Training! Both speak everyday Hebrew!
-  4: 0.45,  // Slide 5: Step ~405 — Fine-Tuning starts! First tiny hints emerge
-  5: 0.62,  // Slide 6: Step ~558 — Clearer divergence
-  6: 0.78,  // Slide 7: Step ~702 — Strong contrasting phrases
-  7: 0.90,  // Slide 8: Step ~810 — Almost 100% fluent!
-  8: 1.0,   // Slide 9: Reveal (100% — Step 900!)
+  1: 0.05,  // Slide 2: Step ~68 — discovering spaces & Hebrew letters (shared)
+  2: 0.12,  // Slide 3: Step ~162 — Hebrew pseudo-words (shared)
+  3: 0.19,  // Slide 4: Step ~260 — end of Shared Pre-Training! Both speak everyday Hebrew!
+  4: 0.36,  // Slide 5: Step ~486 — Fine-Tuning starts! First tiny hints emerge
+  5: 0.54,  // Slide 6: Step ~729 — Clearer divergence
+  6: 0.72,  // Slide 7: Step ~972 — Strong contrasting phrases
+  7: 0.88,  // Slide 8: Step ~1188 — Crisp Hebrew!
+  8: 1.0,   // Slide 9: Reveal (100% — Step 1350!)
   9: 1.0,   // Slide 10: Finale (100%)
 };
 

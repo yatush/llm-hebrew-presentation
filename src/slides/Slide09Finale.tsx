@@ -23,7 +23,7 @@ export const Slide09Finale: React.FC = () => {
   const { ready, datasetA, datasetB, statsA, statsB, askBoth, generateBoth } = useTraining();
   const [mode, setMode] = useState<'qa' | 'gen'>('qa');
   const [prompt, setPrompt] = useState(QA_PRESETS[0]);
-  const [temperature, setTemperature] = useState(0.75);
+  const [temperature, setTemperature] = useState(0.45);
   const [loading, setLoading] = useState(false);
 
   const [qaA, setQaA] = useState<QAResult | null>(null);
