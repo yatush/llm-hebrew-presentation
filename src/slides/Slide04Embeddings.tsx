@@ -1,44 +1,62 @@
 import React, { useState } from 'react';
-import { Compass, Sparkles } from 'lucide-react';
+import { Compass, Sparkles, ArrowLeftRight } from 'lucide-react';
 import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
 import { soundEngine } from '../audio/soundEngine';
 
-interface WordPoint {
-  word: string;
+interface TokenPoint {
+  token: string;
   x: number;
   y: number;
-  cluster: 'animals' | 'food' | 'royal' | 'space';
+  cluster: 'animals' | 'food' | 'royal' | 'parts';
   emoji: string;
-  vec: [number, number, number]; // simplified 3D slice for display
+  vec: [number, number, number];
 }
 
-const WORD_POINTS: WordPoint[] = [
-  // Animals
-  { word: 'כלב', x: 18, y: 24, cluster: 'animals', emoji: '🐶', vec: [0.89, 0.21, -0.42] },
-  { word: 'חתול', x: 26, y: 31, cluster: 'animals', emoji: '🐱', vec: [0.85, 0.28, -0.39] },
-  { word: 'אריה', x: 14, y: 40, cluster: 'animals', emoji: '🦁', vec: [0.78, 0.14, -0.51] },
-  // Food
-  { word: 'פיצה', x: 76, y: 22, cluster: 'food', emoji: '🍕', vec: [-0.62, 0.88, 0.15] },
-  { word: 'גלידה', x: 84, y: 34, cluster: 'food', emoji: '🍦', vec: [-0.58, 0.84, 0.24] },
-  { word: 'אבטיח', x: 70, y: 36, cluster: 'food', emoji: '🍉', vec: [-0.66, 0.79, 0.18] },
-  // Royal
-  { word: 'מלך', x: 24, y: 74, cluster: 'royal', emoji: '👑', vec: [0.12, -0.78, 0.91] },
-  { word: 'מלכה', x: 35, y: 79, cluster: 'royal', emoji: '👸', vec: [0.15, -0.74, 0.89] },
-  { word: 'טירה', x: 18, y: 86, cluster: 'royal', emoji: '🏰', vec: [0.08, -0.82, 0.77] },
-  // Space
-  { word: 'כוכב', x: 74, y: 74, cluster: 'space', emoji: '⭐', vec: [-0.21, -0.44, -0.92] },
-  { word: 'חללית', x: 85, y: 80, cluster: 'space', emoji: '🚀', vec: [-0.18, -0.51, -0.88] },
-  { word: 'ירח', x: 68, y: 86, cluster: 'space', emoji: '🌙', vec: [-0.26, -0.41, -0.94] },
+// 4 clean clusters × 4 tokens each — every clicked token connects ONLY to its true neighborhood!
+// Notice how Male -> Female pairs (כלב->כלבה, חתול->חתולה, מלך->מלכה, נסיך->נסיכה)
+// all share the EXACT SAME vector direction (+14 in X, +2 in Y)!
+const TOKEN_POINTS: TokenPoint[] = [
+  // Animals (top-left) — Male on left, Female shifted right by +14
+  { token: 'כלב', x: 14, y: 22, cluster: 'animals', emoji: '🐶', vec: [0.88, 0.22, -0.41] },
+  { token: 'כלבה', x: 28, y: 24, cluster: 'animals', emoji: '🐕', vec: [0.89, 0.25, +0.44] },
+  { token: 'חתול', x: 16, y: 36, cluster: 'animals', emoji: '🐱', vec: [0.84, 0.29, -0.38] },
+  { token: 'חתולה', x: 30, y: 38, cluster: 'animals', emoji: '🐈', vec: [0.85, 0.31, +0.46] },
+
+  // Food (top-right)
+  { token: 'פיצה', x: 70, y: 20, cluster: 'food', emoji: '🍕', vec: [-0.62, 0.88, 0.12] },
+  { token: 'גלידה', x: 84, y: 24, cluster: 'food', emoji: '🍦', vec: [-0.58, 0.85, 0.21] },
+  { token: 'אבטיח', x: 72, y: 35, cluster: 'food', emoji: '🍉', vec: [-0.66, 0.79, 0.16] },
+  { token: 'עוגה', x: 86, y: 37, cluster: 'food', emoji: '🍰', vec: [-0.55, 0.83, 0.25] },
+
+  // Royalty (bottom-left) — EXACT SAME +14 shift from Male to Female!
+  { token: 'מלך', x: 14, y: 69, cluster: 'royal', emoji: '👑', vec: [0.12, -0.78, -0.42] },
+  { token: 'מלכה', x: 28, y: 71, cluster: 'royal', emoji: '👸', vec: [0.14, -0.75, +0.45] },
+  { token: 'נסיך', x: 16, y: 84, cluster: 'royal', emoji: '🤴', vec: [0.09, -0.82, -0.39] },
+  { token: 'נסיכה', x: 30, y: 86, cluster: 'royal', emoji: '👑', vec: [0.11, -0.79, +0.47] },
+
+  // Subword Tokens (bottom-right) — bridges directly from Slide 4 (Tokens)!
+  { token: '־ים', x: 70, y: 69, cluster: 'parts', emoji: '🧩', vec: [-0.21, -0.44, -0.92] },
+  { token: '־ות', x: 84, y: 71, cluster: 'parts', emoji: '🧩', vec: [-0.19, -0.41, +0.88] },
+  { token: 'ה־', x: 71, y: 84, cluster: 'parts', emoji: '🧩', vec: [-0.26, -0.48, -0.75] },
+  { token: 'ו־', x: 85, y: 86, cluster: 'parts', emoji: '🧩', vec: [-0.24, -0.46, -0.71] },
 ];
 
-const CLUSTER_COLORS: Record<WordPoint['cluster'], { dot: string; label: string; name: string }> = {
+const GENDER_PAIRS: Array<[string, string]> = [
+  ['כלב', 'כלבה'],
+  ['חתול', 'חתולה'],
+  ['מלך', 'מלכה'],
+  ['נסיך', 'נסיכה'],
+  ['־ים', '־ות'],
+];
+
+const CLUSTER_COLORS: Record<TokenPoint['cluster'], { dot: string; label: string; name: string }> = {
   animals: { dot: '#34d399', label: 'text-emerald-300', name: 'בעלי חיים' },
   food: { dot: '#fbbf24', label: 'text-amber-300', name: 'אוכל' },
-  royal: { dot: '#c084fc', label: 'text-violet-300', name: 'ממלכה' },
-  space: { dot: '#38bdf8', label: 'text-sky-300', name: 'חלל' },
+  royal: { dot: '#c084fc', label: 'text-violet-300', name: 'מלוכה' },
+  parts: { dot: '#38bdf8', label: 'text-sky-300', name: 'חלקי מילים (טוקנים)' },
 };
 
-function dist(a: WordPoint, b: WordPoint) {
+function dist(a: TokenPoint, b: TokenPoint) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
@@ -49,8 +67,8 @@ const PositionalEncodingVisual: React.FC = () => {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-300">
-        בניגוד לבני אדם שקוראים מילה אחרי מילה, <strong>טרנספורמר קורא את כל המילים במשפט בבת אחת!</strong>
-        אם לא נוסיף לכל מילה "טביעת אצבע של מיקום" (<strong>Positional Encoding</strong>), המודל לא יידע להבדיל בין{' '}
+        בניגוד לבני אדם שקוראים מילה אחרי מילה, <strong>טרנספורמר קורא את כל הטוקנים במשפט בבת אחת!</strong>
+        אם לא נוסיף לכל טוקן "תגית מיקום" (<strong>Positional Encoding</strong>), המודל לא יידע להבדיל בין{' '}
         <span className="text-emerald-300">"הכלב רדף אחרי החתול"</span> לבין{' '}
         <span className="text-rose-300">"החתול רדף אחרי הכלב"</span>!
       </p>
@@ -69,7 +87,7 @@ const PositionalEncodingVisual: React.FC = () => {
                 : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
             }`}
           >
-            <span className="font-mono text-xs opacity-75 ml-1.5">pos={idx}</span>
+            <span className="font-mono text-xs opacity-75 ml-1.5">מיקום {idx + 1}</span>
             {w}
           </button>
         ))}
@@ -77,7 +95,7 @@ const PositionalEncodingVisual: React.FC = () => {
 
       <div className="p-4 rounded-2xl bg-slate-950/90 border border-cyan-500/30 space-y-2">
         <div className="text-xs text-slate-400">
-          גלי סינוס וקוסינוס בתדרים שונים יוצרים חתימה ייחודית לכל מיקום (pos={pos}):
+          גלי סינוס וקוסינוס יוצרים חתימה ייחודית לכל מיקום (מיקום {pos + 1}):
         </div>
         <div className="grid grid-cols-8 gap-1.5" dir="ltr">
           {Array.from({ length: 8 }).map((_, d) => {
@@ -98,133 +116,174 @@ const PositionalEncodingVisual: React.FC = () => {
             );
           })}
         </div>
-        <div className="text-xs text-cyan-300 pt-1">
-          במודלים החדשים ביותר (Llama 3, Gemini) משתמשים ב-<strong>RoPE (Rotary Positional Embeddings)</strong> שמסובב את הוקטורים במרחב כך שהמודל מבין גם מרחק יחסי בין מילים!
-        </div>
       </div>
     </div>
   );
 };
 
 export const Slide04Embeddings: React.FC = () => {
-  const [selected, setSelected] = useState<WordPoint>(WORD_POINTS[0]);
+  const [selected, setSelected] = useState<TokenPoint>(TOKEN_POINTS[0]);
+  const [showGenderArrows, setShowGenderArrows] = useState(false);
 
-  const neighbors = WORD_POINTS.filter((w) => w.word !== selected.word)
-    .map((w) => ({ ...w, similarity: Math.max(5, Math.round(100 - dist(selected, w) * 1.15)) }))
+  // Only show the 3 closest neighbors in the same semantic neighborhood (no confusing cross-cluster jumps!)
+  const neighbors = TOKEN_POINTS.filter((w) => w.token !== selected.token)
+    .map((w) => ({ ...w, similarity: Math.max(12, Math.round(100 - dist(selected, w) * 1.6)) }))
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, 3);
 
+  const byToken = new Map(TOKEN_POINTS.map((p) => [p.token, p]));
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">שלב 3 — להבין משמעות</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            קשרים בין רעיונות: דברים דומים גרים קרוב! 🗺️
+            קשרים בין רעיונות: טוקנים דומים גרים קרוב! 🗺️
           </h2>
         </div>
 
         <DeepDiveDrawer
-          title="וקטורי Embeddings, דמיון קוסינוס ו-Positional Encoding"
-          subtitle="איך משמעות של מילה נשמרת כנקודה במרחב בעל אלפי ממדים?"
+          title="איך משמעות נשמרת במספרים? (Embeddings ו-Positional Encoding)"
+          subtitle="איך המחשב עושה חשבון עם משמעות: מלך − זכר + נקבה = מלכה!"
           tabs={[
             {
               id: 'arithmetic',
-              label: 'חשבון וקטורים ו-Cosine Similarity',
+              label: 'חשבון עם רעיונות (Vector Arithmetic)',
               content: (
                 <div className="space-y-4">
                   <p className="text-sm text-slate-300">
-                    במפה על המסך ראינו 2 ממדים (X, Y), אבל ב-LLM אמיתי כל טוקן הופך ל<strong>וקטור של 4,096 עד 12,288 מספרים</strong>!
-                    כל ממד לוכד תכונה מופשטת (מגדר, זמן, רגש, האם זה חי או דומם, מדע מול אגדה).
+                    במפה על המסך ראינו 2 ממדים (ימינה/שמאלה, למעלה/למטה), אבל ב-AI אמיתי לכל טוקן יש <strong>אלפי ממדים</strong>!
+                    כל כיוון במפה מייצג רעיון — למשל כיוון של <strong>זכר ← נקבה</strong>, או <strong>יחיד ← רבים</strong>!
                   </p>
                   <div className="p-4 rounded-2xl bg-gradient-to-l from-violet-950/70 to-indigo-950/70 border border-violet-500/35 text-center space-y-2">
-                    <div className="text-xs font-bold text-violet-300">קסם החשבון במרחב הווקטורים:</div>
+                    <div className="text-xs font-bold text-violet-300">בגלל שכל החיצים של זכר ← נקבה מקבילים, המחשב יודע לחשב:</div>
                     <div className="text-xl md:text-2xl font-black text-white">
                       👑 מלך <span className="text-rose-400">−</span> 👨 גבר <span className="text-emerald-400">+</span> 👩 אישה <span className="text-cyan-300">≈</span> 👸 מלכה
                     </div>
-                    <div className="text-xs text-slate-300">
-                      החיסור "מלך − גבר" מבודד את הכיוון של "מלוכה", והחיבור ל"אישה" נוחת בדיוק על הווקטור של "מלכה"!
-                    </div>
                   </div>
                   <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-700 font-mono text-center text-cyan-300 text-sm" dir="ltr">
-                    CosineSimilarity(A, B) = (A · B) / (‖A‖ × ‖B‖) ∈ [-1, +1]
+                    CosineSimilarity(A, B) = (A · B) / (‖A‖ × ‖B‖)
                   </div>
                 </div>
               ),
             },
             {
               id: 'pos',
-              label: 'קידוד מיקום (Positional Encoding)',
+              label: 'איך המחשב זוכר את סדר המילים?',
               content: <PositionalEncodingVisual />,
             },
           ]}
         />
       </div>
 
-      <p className="text-lg text-slate-300 max-w-4xl">
-        אחרי שהטוקנים (מילים או חלקי מילים) הפכו למספרים, המודל ממקם כל טוקן על{' '}
-        <strong className="text-emerald-300">מפת משמעות (Embeddings)</strong>.
-        לחצו על כל טוקן במפה כדי לראות מי ה"שכנים" הכי קרובים שלו!
-      </p>
+      {/* Controls Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-base text-slate-300">
+          כל טוקן (מילה שלמה או חלק ממילה כמו <code className="text-sky-300">־ים</code> / <code className="text-sky-300">־ות</code>) מקבל מקום על המפה. לחצו על כל טוקן!
+        </p>
+
+        <button
+          onClick={() => {
+            soundEngine.playPop();
+            setShowGenderArrows((v) => !v);
+          }}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
+            showGenderArrows
+              ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-lg'
+              : 'bg-slate-800/90 hover:bg-slate-700 text-amber-300 border-amber-400/40'
+          }`}
+        >
+          <ArrowLeftRight className="w-4 h-4" />
+          <span>{showGenderArrows ? 'הסתר קשר זכר ↔ נקבה' : 'הראה קסם: קשר זכר ↔ נקבה! ✨'}</span>
+        </button>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Interactive 2D Word Galaxy */}
+        {/* Interactive 2D Token Map */}
         <div className="lg:col-span-2 glass-card-bright rounded-3xl p-4 border-emerald-500/30 relative">
-          <svg viewBox="0 0 100 100" className="w-full h-[320px] md:h-[360px]">
-            {/* Subtle cluster halos */}
-            <circle cx="20" cy="31" r="16" fill="rgba(52,211,153,0.07)" />
-            <circle cx="77" cy="30" r="16" fill="rgba(251,191,36,0.07)" />
-            <circle cx="26" cy="80" r="16" fill="rgba(192,132,252,0.07)" />
-            <circle cx="76" cy="80" r="16" fill="rgba(56,189,248,0.07)" />
+          <svg viewBox="0 0 100 100" className="w-full h-[310px] md:h-[345px]">
+            {/* 4 Clean Cluster Halos + Labels */}
+            <circle cx="22" cy="30" r="15" fill="rgba(52,211,153,0.08)" />
+            <text x="22" y="12" textAnchor="middle" fill="#34d399" fontSize="3.2" fontWeight="700">שכונת בעלי חיים</text>
 
-            {/* Lines from selected word to its 3 nearest neighbors */}
-            {neighbors.map((n) => (
-              <line
-                key={n.word}
-                x1={selected.x}
-                y1={selected.y}
-                x2={n.x}
-                y2={n.y}
-                stroke={CLUSTER_COLORS[selected.cluster].dot}
-                strokeWidth="0.65"
-                strokeDasharray="1.8 1.2"
-                opacity={0.75}
-              />
-            ))}
+            <circle cx="78" cy="29" r="15" fill="rgba(251,191,36,0.08)" />
+            <text x="78" y="12" textAnchor="middle" fill="#fbbf24" fontSize="3.2" fontWeight="700">שכונת אוכל</text>
 
-            {/* Word Nodes */}
-            {WORD_POINTS.map((wp) => {
-              const isSel = wp.word === selected.word;
+            <circle cx="22" cy="77" r="15" fill="rgba(192,132,252,0.08)" />
+            <text x="22" y="59" textAnchor="middle" fill="#c084fc" fontSize="3.2" fontWeight="700">שכונת מלוכה</text>
+
+            <circle cx="78" cy="77" r="15" fill="rgba(56,189,248,0.08)" />
+            <text x="78" y="59" textAnchor="middle" fill="#38bdf8" fontSize="3.2" fontWeight="700">חלקי מילים (טוקנים)</text>
+
+            {/* Parallel Male -> Female Vector Arrows when toggled! */}
+            {showGenderArrows &&
+              GENDER_PAIRS.map(([m, f]) => {
+                const a = byToken.get(m);
+                const b = byToken.get(f);
+                if (!a || !b) return null;
+                return (
+                  <g key={`${m}-${f}`}>
+                    <line
+                      x1={a.x + 2.5}
+                      y1={a.y + 0.3}
+                      x2={b.x - 2.8}
+                      y2={b.y - 0.3}
+                      stroke="#fbbf24"
+                      strokeWidth="1.1"
+                    />
+                    <circle cx={b.x - 2.6} cy={b.y - 0.3} r="1.1" fill="#fbbf24" />
+                  </g>
+                );
+              })}
+
+            {/* Lines from selected token to its 3 true neighbors */}
+            {!showGenderArrows &&
+              neighbors.map((n) => (
+                <line
+                  key={n.token}
+                  x1={selected.x}
+                  y1={selected.y}
+                  x2={n.x}
+                  y2={n.y}
+                  stroke={CLUSTER_COLORS[selected.cluster].dot}
+                  strokeWidth="0.7"
+                  strokeDasharray="1.8 1.2"
+                  opacity={0.8}
+                />
+              ))}
+
+            {/* Token Nodes */}
+            {TOKEN_POINTS.map((wp) => {
+              const isSel = wp.token === selected.token;
               const color = CLUSTER_COLORS[wp.cluster].dot;
               return (
                 <g
-                  key={wp.word}
+                  key={wp.token}
                   onClick={() => {
                     soundEngine.playPop();
                     setSelected(wp);
                   }}
                   className="cursor-pointer"
                 >
-                  {isSel && (
-                    <circle cx={wp.x} cy={wp.y} r="6.2" fill={color} opacity={0.25} />
-                  )}
+                  {isSel && <circle cx={wp.x} cy={wp.y} r="5.5" fill={color} opacity={0.25} />}
                   <circle
                     cx={wp.x}
                     cy={wp.y}
-                    r={isSel ? 3.5 : 2.3}
+                    r={isSel ? 3.2 : 2.2}
                     fill={color}
                     stroke="#0f172a"
                     strokeWidth="0.6"
                   />
                   <text
                     x={wp.x}
-                    y={wp.y - 4.2}
+                    y={wp.y - 3.8}
                     textAnchor="middle"
                     fill={isSel ? '#ffffff' : '#cbd5e1'}
-                    fontSize={isSel ? '4.2' : '3.4'}
+                    fontSize={isSel ? '4.0' : '3.2'}
                     fontWeight={isSel ? '800' : '600'}
                   >
-                    {wp.emoji} {wp.word}
+                    {wp.token}
                   </text>
                 </g>
               );
@@ -232,7 +291,7 @@ export const Slide04Embeddings: React.FC = () => {
           </svg>
         </div>
 
-        {/* Selected Word Inspector */}
+        {/* Selected Token Inspector */}
         <div className="glass-card-bright rounded-3xl p-5 flex flex-col justify-between space-y-4 border-slate-700/80">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -246,9 +305,9 @@ export const Slide04Embeddings: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800">
-              <span className="text-4xl">{selected.emoji}</span>
+              <span className="text-3xl">{selected.emoji}</span>
               <div>
-                <div className="text-2xl font-black text-white">{selected.word}</div>
+                <div className="text-2xl font-black text-white">{selected.token}</div>
                 <div className="text-xs font-mono text-cyan-300 mt-0.5" dir="ltr">
                   [{selected.vec.join(', ')}, ...]
                 </div>
@@ -256,10 +315,10 @@ export const Slide04Embeddings: React.FC = () => {
             </div>
 
             <div className="space-y-2 pt-1">
-              <div className="text-xs font-bold text-slate-300">הטוקנים הכי קרובים במפה:</div>
+              <div className="text-xs font-bold text-slate-300">השכנים הכי קרובים במפה:</div>
               {neighbors.map((n) => (
                 <button
-                  key={n.word}
+                  key={n.token}
                   onClick={() => {
                     soundEngine.playPop();
                     setSelected(n);
@@ -268,19 +327,23 @@ export const Slide04Embeddings: React.FC = () => {
                 >
                   <span className="font-bold text-white flex items-center gap-2">
                     <span>{n.emoji}</span>
-                    <span>{n.word}</span>
+                    <span>{n.token}</span>
                   </span>
                   <span className="font-mono text-xs font-bold text-emerald-300">
-                    דמיון {n.similarity}%
+                    קרבה {n.similarity}%
                   </span>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/25 text-xs text-emerald-200 flex items-start gap-2">
-            <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-emerald-300" />
-            <span>ככה המודל "מבין" שחתול קרוב לכלב, וגלידה קרובה לפיצה — בלי שאף אחד הסביר לו במילון!</span>
+          <div className="p-3 rounded-xl bg-amber-950/35 border border-amber-500/30 text-xs text-amber-100 flex items-start gap-2">
+            <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
+            <span>
+              {showGenderArrows
+                ? 'שימו לב שכל החיצים של זכר ← נקבה (כלב←כלבה, מלך←מלכה, ־ים←־ות) מצביעים בדיוק לאותו כיוון!'
+                : 'לחצו על "הראה קסם: קשר זכר ↔ נקבה!" למעלה כדי לראות איך המחשב מבין יחסים בין רעיונות!'}
+            </span>
           </div>
         </div>
       </div>
