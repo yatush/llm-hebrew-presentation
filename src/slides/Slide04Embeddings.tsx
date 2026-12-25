@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Compass, Sparkles, ArrowLeftRight } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Compass, Sparkles, ArrowLeftRight, Play, Plus, Minus } from 'lucide-react';
 import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
 import { soundEngine } from '../audio/soundEngine';
 
@@ -12,9 +12,6 @@ interface TokenPoint {
   vec: [number, number, number];
 }
 
-// 4 clean clusters × 4 tokens each — every clicked token connects ONLY to its true neighborhood!
-// Notice how Male -> Female pairs (כלב->כלבה, חתול->חתולה, מלך->מלכה, נסיך->נסיכה)
-// all share the EXACT SAME vector direction (+14 in X, +2 in Y)!
 const TOKEN_POINTS: TokenPoint[] = [
   // Animals (top-left) — Male on left, Female shifted right by +14
   { token: 'כלב', x: 14, y: 22, cluster: 'animals', emoji: '🐶', vec: [0.88, 0.22, -0.41] },
@@ -34,11 +31,63 @@ const TOKEN_POINTS: TokenPoint[] = [
   { token: 'נסיך', x: 16, y: 84, cluster: 'royal', emoji: '🤴', vec: [0.09, -0.82, -0.39] },
   { token: 'נסיכה', x: 30, y: 86, cluster: 'royal', emoji: '👑', vec: [0.11, -0.79, +0.47] },
 
-  // Subword Tokens (bottom-right) — bridges directly from Slide 4 (Tokens)!
+  // Subword Tokens (bottom-right)
   { token: '־ים', x: 70, y: 69, cluster: 'parts', emoji: '🧩', vec: [-0.21, -0.44, -0.92] },
   { token: '־ות', x: 84, y: 71, cluster: 'parts', emoji: '🧩', vec: [-0.19, -0.41, +0.88] },
   { token: 'ה־', x: 71, y: 84, cluster: 'parts', emoji: '🧩', vec: [-0.26, -0.48, -0.75] },
   { token: 'ו־', x: 85, y: 86, cluster: 'parts', emoji: '🧩', vec: [-0.24, -0.46, -0.71] },
+];
+
+interface VectorExperiment {
+  id: string;
+  label: string;
+  startToken: string;
+  refFrom: string;
+  refTo: string;
+  resultToken: string;
+  formulaParts: { base: string; minus: string; plus: string; res: string };
+  step1Text: string;
+  step2Text: string;
+  step3Text: string;
+}
+
+const VECTOR_EXPERIMENTS: VectorExperiment[] = [
+  {
+    id: 'king-queen',
+    label: '👑 מלך − זכר + נקבה = 👸 מלכה',
+    startToken: 'מלך',
+    refFrom: 'כלב',
+    refTo: 'כלבה',
+    resultToken: 'מלכה',
+    formulaParts: { base: 'מלך', minus: 'כלב', plus: 'כלבה', res: 'מלכה' },
+    step1Text: 'מתחילים בנקודה של "מלך" במפה.',
+    step2Text: 'לוקחים את החץ שמפריד בין "כלב" ל"כלבה" (כיוון זכר ← נקבה).',
+    step3Text: 'מחברים את אותו החץ אל "מלך" — והנקודה נוחתת בדיוק על "מלכה"! 🎉',
+  },
+  {
+    id: 'princess-prince',
+    label: '👑 נסיכה − נקבה + זכר = 🤴 נסיך',
+    startToken: 'נסיכה',
+    refFrom: 'חתולה',
+    refTo: 'חתול',
+    resultToken: 'נסיך',
+    formulaParts: { base: 'נסיכה', minus: 'חתולה', plus: 'חתול', res: 'נסיך' },
+    step1Text: 'מתחילים בנקודה של "נסיכה" במפה.',
+    step2Text: 'לוקחים את החץ ההפוך — מ"חתולה" ל"חתול" (נקבה ← זכר).',
+    step3Text: 'מזיזים את "נסיכה" באותו כיוון — ונוחתים בדיוק על "נסיך"! 🎉',
+  },
+  {
+    id: 'suffix-jump',
+    label: '🧩 ־ים − זכר + נקבה = 🧩 ־ות',
+    startToken: '־ים',
+    refFrom: 'מלך',
+    refTo: 'מלכה',
+    resultToken: '־ות',
+    formulaParts: { base: '־ים', minus: 'מלך', plus: 'מלכה', res: '־ות' },
+    step1Text: 'מתחילים בטוקן של סיומת רבים זכר: "־ים".',
+    step2Text: 'מעתיקים את החץ שמחבר בין "מלך" ל"מלכה"!',
+    step3Text: 'אותו חץ בדיוק לוקח אותנו מ-"־ים" אל הטוקן "־ות"! 🎉',
+  },
 ];
 
 const GENDER_PAIRS: Array<[string, string]> = [
@@ -123,15 +172,52 @@ const PositionalEncodingVisual: React.FC = () => {
 
 export const Slide04Embeddings: React.FC = () => {
   const [selected, setSelected] = useState<TokenPoint>(TOKEN_POINTS[0]);
-  const [showGenderArrows, setShowGenderArrows] = useState(false);
+  const [mode, setMode] = useState<'explore' | 'gender' | 'math'>('explore');
+  const [expIdx, setExpIdx] = useState(0);
+  const [animStep, setAnimStep] = useState<0 | 1 | 2>(0); // 0=start, 1=measure ref arrow, 2=land on target!
 
-  // Only show the 3 closest neighbors in the same semantic neighborhood (no confusing cross-cluster jumps!)
+  const byToken = new Map(TOKEN_POINTS.map((p) => [p.token, p]));
+  const exp = VECTOR_EXPERIMENTS[expIdx];
+  const startPt = byToken.get(exp.startToken)!;
+  const refFromPt = byToken.get(exp.refFrom)!;
+  const refToPt = byToken.get(exp.refTo)!;
+  const resPt = byToken.get(exp.resultToken)!;
+
+  // Auto-play the 3-step vector arithmetic glide whenever we enter 'math' mode or change experiment!
+  useEffect(() => {
+    if (mode !== 'math') return;
+    setAnimStep(0);
+    const t1 = window.setTimeout(() => {
+      soundEngine.playPop();
+      setAnimStep(1);
+    }, 850);
+    const t2 = window.setTimeout(() => {
+      soundEngine.playPop();
+      setAnimStep(2);
+    }, 1900);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [mode, expIdx]);
+
+  const replayAnimation = () => {
+    soundEngine.playPop();
+    setAnimStep(0);
+    window.setTimeout(() => setAnimStep(1), 750);
+    window.setTimeout(() => {
+      soundEngine.playPop();
+      setAnimStep(2);
+    }, 1700);
+  };
+
   const neighbors = TOKEN_POINTS.filter((w) => w.token !== selected.token)
     .map((w) => ({ ...w, similarity: Math.max(12, Math.round(100 - dist(selected, w) * 1.6)) }))
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, 3);
 
-  const byToken = new Map(TOKEN_POINTS.map((p) => [p.token, p]));
+  const cometX = animStep === 2 ? resPt.x : startPt.x;
+  const cometY = animStep === 2 ? resPt.y : startPt.y;
 
   return (
     <div className="space-y-4">
@@ -153,15 +239,9 @@ export const Slide04Embeddings: React.FC = () => {
               content: (
                 <div className="space-y-4">
                   <p className="text-sm text-slate-300">
-                    במפה על המסך ראינו 2 ממדים (ימינה/שמאלה, למעלה/למטה), אבל ב-AI אמיתי לכל טוקן יש <strong>אלפי ממדים</strong>!
+                    במפה על המסך ראינו 2 ממדים, אבל ב-AI אמיתי לכל טוקן יש <strong>אלפי ממדים</strong>!
                     כל כיוון במפה מייצג רעיון — למשל כיוון של <strong>זכר ← נקבה</strong>, או <strong>יחיד ← רבים</strong>!
                   </p>
-                  <div className="p-4 rounded-2xl bg-gradient-to-l from-violet-950/70 to-indigo-950/70 border border-violet-500/35 text-center space-y-2">
-                    <div className="text-xs font-bold text-violet-300">בגלל שכל החיצים של זכר ← נקבה מקבילים, המחשב יודע לחשב:</div>
-                    <div className="text-xl md:text-2xl font-black text-white">
-                      👑 מלך <span className="text-rose-400">−</span> 👨 גבר <span className="text-emerald-400">+</span> 👩 אישה <span className="text-cyan-300">≈</span> 👸 מלכה
-                    </div>
-                  </div>
                   <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-700 font-mono text-center text-cyan-300 text-sm" dir="ltr">
                     CosineSimilarity(A, B) = (A · B) / (‖A‖ × ‖B‖)
                   </div>
@@ -177,32 +257,77 @@ export const Slide04Embeddings: React.FC = () => {
         />
       </div>
 
-      {/* Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-base text-slate-300">
-          כל טוקן (מילה שלמה או חלק ממילה כמו <code className="text-sky-300">־ים</code> / <code className="text-sky-300">־ות</code>) מקבל מקום על המפה. לחצו על כל טוקן!
-        </p>
+      {/* Mode Switcher Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => {
+              soundEngine.playPop();
+              setMode('explore');
+            }}
+            className={`px-4 py-2 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
+              mode === 'explore'
+                ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow-lg'
+                : 'bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-700'
+            }`}
+          >
+            🧭 חקירת שכונות
+          </button>
+          <button
+            onClick={() => {
+              soundEngine.playPop();
+              setMode('gender');
+            }}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
+              mode === 'gender'
+                ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-lg'
+                : 'bg-slate-800/90 text-amber-300 border-amber-400/40 hover:bg-slate-700'
+            }`}
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5" />
+            <span>קשר זכר ↔ נקבה</span>
+          </button>
+          <button
+            onClick={() => {
+              soundEngine.playPop();
+              setMode('math');
+            }}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
+              mode === 'math'
+                ? 'bg-gradient-to-l from-violet-500 to-cyan-500 text-white border-cyan-300 shadow-lg'
+                : 'bg-slate-800/90 text-cyan-300 border-cyan-400/40 hover:bg-slate-700'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>✨ חיבור והפרדה באנימציה!</span>
+          </button>
+        </div>
 
-        <button
-          onClick={() => {
-            soundEngine.playPop();
-            setShowGenderArrows((v) => !v);
-          }}
-          className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
-            showGenderArrows
-              ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-lg'
-              : 'bg-slate-800/90 hover:bg-slate-700 text-amber-300 border-amber-400/40'
-          }`}
-        >
-          <ArrowLeftRight className="w-4 h-4" />
-          <span>{showGenderArrows ? 'הסתר קשר זכר ↔ נקבה' : 'הראה קסם: קשר זכר ↔ נקבה! ✨'}</span>
-        </button>
+        {mode === 'math' && (
+          <button
+            onClick={replayAnimation}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>הפעל שוב</span>
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Interactive 2D Token Map */}
+        {/* Interactive Animated 2D Token Map */}
         <div className="lg:col-span-2 glass-card-bright rounded-3xl p-4 border-emerald-500/30 relative">
           <svg viewBox="0 0 100 100" className="w-full h-[310px] md:h-[345px]">
+            <defs>
+              <filter id="glowNode">
+                <feGaussianBlur stdDeviation="1.6" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
             {/* 4 Clean Cluster Halos + Labels */}
             <circle cx="22" cy="30" r="15" fill="rgba(52,211,153,0.08)" />
             <text x="22" y="12" textAnchor="middle" fill="#34d399" fontSize="3.2" fontWeight="700">שכונת בעלי חיים</text>
@@ -216,29 +341,8 @@ export const Slide04Embeddings: React.FC = () => {
             <circle cx="78" cy="77" r="15" fill="rgba(56,189,248,0.08)" />
             <text x="78" y="59" textAnchor="middle" fill="#38bdf8" fontSize="3.2" fontWeight="700">חלקי מילים (טוקנים)</text>
 
-            {/* Parallel Male -> Female Vector Arrows when toggled! */}
-            {showGenderArrows &&
-              GENDER_PAIRS.map(([m, f]) => {
-                const a = byToken.get(m);
-                const b = byToken.get(f);
-                if (!a || !b) return null;
-                return (
-                  <g key={`${m}-${f}`}>
-                    <line
-                      x1={a.x + 2.5}
-                      y1={a.y + 0.3}
-                      x2={b.x - 2.8}
-                      y2={b.y - 0.3}
-                      stroke="#fbbf24"
-                      strokeWidth="1.1"
-                    />
-                    <circle cx={b.x - 2.6} cy={b.y - 0.3} r="1.1" fill="#fbbf24" />
-                  </g>
-                );
-              })}
-
-            {/* Lines from selected token to its 3 true neighbors */}
-            {!showGenderArrows &&
+            {/* MODE 1: Explore — lines to 3 true neighbors */}
+            {mode === 'explore' &&
               neighbors.map((n) => (
                 <line
                   key={n.token}
@@ -253,9 +357,78 @@ export const Slide04Embeddings: React.FC = () => {
                 />
               ))}
 
+            {/* MODE 2: Parallel Male -> Female Vector Arrows */}
+            {mode === 'gender' &&
+              GENDER_PAIRS.map(([m, f]) => {
+                const a = byToken.get(m);
+                const b = byToken.get(f);
+                if (!a || !b) return null;
+                return (
+                  <g key={`${m}-${f}`}>
+                    <line x1={a.x + 2.5} y1={a.y + 0.3} x2={b.x - 2.8} y2={b.y - 0.3} stroke="#fbbf24" strokeWidth="1.2" />
+                    <circle cx={b.x - 2.6} cy={b.y - 0.3} r="1.2" fill="#fbbf24" />
+                  </g>
+                );
+              })}
+
+            {/* MODE 3: Animated Vector Addition & Subtraction! */}
+            {mode === 'math' && (
+              <g>
+                {/* Reference vector (the difference being extracted: refFrom -> refTo) */}
+                {animStep >= 1 && (
+                  <g>
+                    <line
+                      x1={refFromPt.x}
+                      y1={refFromPt.y}
+                      x2={refToPt.x}
+                      y2={refToPt.y}
+                      stroke="#22d3ee"
+                      strokeWidth="1.4"
+                      strokeDasharray="2 1"
+                      filter="url(#glowNode)"
+                    />
+                    <circle cx={refToPt.x} cy={refToPt.y} r="4.2" fill="#22d3ee" opacity="0.28" />
+                  </g>
+                )}
+
+                {/* Applied jump vector (start -> result) */}
+                {animStep >= 2 && (
+                  <g>
+                    <line
+                      x1={startPt.x}
+                      y1={startPt.y}
+                      x2={resPt.x}
+                      y2={resPt.y}
+                      stroke="#fbbf24"
+                      strokeWidth="1.6"
+                      filter="url(#glowNode)"
+                    />
+                    <circle cx={resPt.x} cy={resPt.y} r="6.5" fill="#fbbf24" opacity="0.3" />
+                  </g>
+                )}
+
+                {/* Smoothly gliding golden comet moving from startPt -> resPt! */}
+                <circle
+                  cx={cometX}
+                  cy={cometY}
+                  r="3.8"
+                  fill="#fbbf24"
+                  stroke="#ffffff"
+                  strokeWidth="0.8"
+                  filter="url(#glowNode)"
+                  style={{ transition: 'cx 0.9s cubic-bezier(0.22, 1, 0.36, 1), cy 0.9s cubic-bezier(0.22, 1, 0.36, 1)' }}
+                />
+              </g>
+            )}
+
             {/* Token Nodes */}
             {TOKEN_POINTS.map((wp) => {
-              const isSel = wp.token === selected.token;
+              const isSel = mode === 'explore' && wp.token === selected.token;
+              const isMathHighlight =
+                mode === 'math' &&
+                (wp.token === exp.startToken ||
+                  (animStep >= 1 && (wp.token === exp.refFrom || wp.token === exp.refTo)) ||
+                  (animStep >= 2 && wp.token === exp.resultToken));
               const color = CLUSTER_COLORS[wp.cluster].dot;
               return (
                 <g
@@ -263,14 +436,17 @@ export const Slide04Embeddings: React.FC = () => {
                   onClick={() => {
                     soundEngine.playPop();
                     setSelected(wp);
+                    if (mode !== 'explore') setMode('explore');
                   }}
                   className="cursor-pointer"
                 >
-                  {isSel && <circle cx={wp.x} cy={wp.y} r="5.5" fill={color} opacity={0.25} />}
+                  {(isSel || isMathHighlight) && (
+                    <circle cx={wp.x} cy={wp.y} r="5.5" fill={color} opacity={0.28} />
+                  )}
                   <circle
                     cx={wp.x}
                     cy={wp.y}
-                    r={isSel ? 3.2 : 2.2}
+                    r={isSel || isMathHighlight ? 3.2 : 2.2}
                     fill={color}
                     stroke="#0f172a"
                     strokeWidth="0.6"
@@ -279,9 +455,9 @@ export const Slide04Embeddings: React.FC = () => {
                     x={wp.x}
                     y={wp.y - 3.8}
                     textAnchor="middle"
-                    fill={isSel ? '#ffffff' : '#cbd5e1'}
-                    fontSize={isSel ? '4.0' : '3.2'}
-                    fontWeight={isSel ? '800' : '600'}
+                    fill={isSel || isMathHighlight ? '#ffffff' : '#cbd5e1'}
+                    fontSize={isSel || isMathHighlight ? '4.1' : '3.2'}
+                    fontWeight={isSel || isMathHighlight ? '800' : '600'}
                   >
                     {wp.token}
                   </text>
@@ -291,58 +467,114 @@ export const Slide04Embeddings: React.FC = () => {
           </svg>
         </div>
 
-        {/* Selected Token Inspector */}
+        {/* Right Panel: Switches between Token Inspector & Interactive Vector Math Controls */}
         <div className="glass-card-bright rounded-3xl p-5 flex flex-col justify-between space-y-4 border-slate-700/80">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                <Compass className="w-3.5 h-3.5 text-emerald-300" />
-                <span>טוקן נבחר</span>
-              </span>
-              <span className={`text-xs font-bold ${CLUSTER_COLORS[selected.cluster].label}`}>
-                שכונת {CLUSTER_COLORS[selected.cluster].name}
-              </span>
-            </div>
+          {mode === 'math' ? (
+            <div className="space-y-4">
+              <div className="text-xs font-extrabold text-cyan-300 flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-amber-300" />
+                <span>בחרו משוואת רעיונות וצפו בנקודה זזה!</span>
+              </div>
 
-            <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800">
-              <span className="text-3xl">{selected.emoji}</span>
-              <div>
-                <div className="text-2xl font-black text-white">{selected.token}</div>
-                <div className="text-xs font-mono text-cyan-300 mt-0.5" dir="ltr">
-                  [{selected.vec.join(', ')}, ...]
-                </div>
+              <div className="space-y-2">
+                {VECTOR_EXPERIMENTS.map((item, i) => (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      soundEngine.playPop();
+                      setExpIdx(i);
+                    }}
+                    className={`w-full text-right px-3.5 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                      expIdx === i
+                        ? 'bg-violet-600/35 border-violet-400 text-white shadow'
+                        : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Visual Equation Pill */}
+              <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-amber-400/35 flex flex-wrap items-center justify-center gap-1.5 text-sm font-black text-white">
+                <span className="px-2 py-0.5 rounded-lg bg-violet-500/25 text-violet-200">{exp.formulaParts.base}</span>
+                <Minus className="w-3.5 h-3.5 text-rose-400" />
+                <span className="px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-200">{exp.formulaParts.minus}</span>
+                <Plus className="w-3.5 h-3.5 text-emerald-400" />
+                <span className="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-200">{exp.formulaParts.plus}</span>
+                <span className="text-amber-300">=</span>
+                <span className="px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950">{exp.formulaParts.res}</span>
+              </div>
+
+              {/* Live 3-Step Narration */}
+              <div className="space-y-1.5 text-xs">
+                {[exp.step1Text, exp.step2Text, exp.step3Text].map((txt, idx) => (
+                  <div
+                    key={idx}
+                    className={`p-2.5 rounded-xl border transition-all ${
+                      animStep >= idx
+                        ? 'bg-slate-900/90 border-cyan-500/40 text-white font-semibold'
+                        : 'bg-slate-950/40 border-slate-800/50 text-slate-500'
+                    }`}
+                  >
+                    <span className="font-mono text-cyan-300 ml-1.5">{idx + 1}.</span>
+                    {txt}
+                  </div>
+                ))}
               </div>
             </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
+                  <Compass className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>טוקן נבחר</span>
+                </span>
+                <span className={`text-xs font-bold ${CLUSTER_COLORS[selected.cluster].label}`}>
+                  שכונת {CLUSTER_COLORS[selected.cluster].name}
+                </span>
+              </div>
 
-            <div className="space-y-2 pt-1">
-              <div className="text-xs font-bold text-slate-300">השכנים הכי קרובים במפה:</div>
-              {neighbors.map((n) => (
-                <button
-                  key={n.token}
-                  onClick={() => {
-                    soundEngine.playPop();
-                    setSelected(n);
-                  }}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 transition cursor-pointer"
-                >
-                  <span className="font-bold text-white flex items-center gap-2">
-                    <span>{n.emoji}</span>
-                    <span>{n.token}</span>
-                  </span>
-                  <span className="font-mono text-xs font-bold text-emerald-300">
-                    קרבה {n.similarity}%
-                  </span>
-                </button>
-              ))}
+              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800">
+                <span className="text-3xl">{selected.emoji}</span>
+                <div>
+                  <div className="text-2xl font-black text-white">{selected.token}</div>
+                  <div className="text-xs font-mono text-cyan-300 mt-0.5" dir="ltr">
+                    [{selected.vec.join(', ')}, ...]
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-1">
+                <div className="text-xs font-bold text-slate-300">השכנים הכי קרובים במפה:</div>
+                {neighbors.map((n) => (
+                  <button
+                    key={n.token}
+                    onClick={() => {
+                      soundEngine.playPop();
+                      setSelected(n);
+                    }}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800 transition cursor-pointer"
+                  >
+                    <span className="font-bold text-white flex items-center gap-2">
+                      <span>{n.emoji}</span>
+                      <span>{n.token}</span>
+                    </span>
+                    <span className="font-mono text-xs font-bold text-emerald-300">
+                      קרבה {n.similarity}%
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="p-3 rounded-xl bg-amber-950/35 border border-amber-500/30 text-xs text-amber-100 flex items-start gap-2">
             <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
             <span>
-              {showGenderArrows
-                ? 'שימו לב שכל החיצים של זכר ← נקבה (כלב←כלבה, מלך←מלכה, ־ים←־ות) מצביעים בדיוק לאותו כיוון!'
-                : 'לחצו על "הראה קסם: קשר זכר ↔ נקבה!" למעלה כדי לראות איך המחשב מבין יחסים בין רעיונות!'}
+              {mode === 'math'
+                ? 'ככה המחשב עושה "חשבון" עם משמעות — בלי שאף אחד לימד אותו מילון!'
+                : 'לחצו על "✨ חיבור והפרדה באנימציה!" למעלה כדי לראות נקודה ממש זזה על המפה!'}
             </span>
           </div>
         </div>
