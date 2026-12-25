@@ -1,164 +1,48 @@
 import React, { useEffect, useState } from 'react';
-import {
-  ArrowLeftRight,
-  ArrowUpDown,
-  Compass,
-  Crown,
-  Minus,
-  PawPrint,
-  Play,
-  Plus,
-  Puzzle,
-  Sparkles,
-  Users,
-} from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Play, RotateCcw, Sparkles } from 'lucide-react';
 import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
 import { soundEngine } from '../audio/soundEngine';
 
-interface TokenPoint {
-  token: string;
-  x: number;
-  y: number;
-  cluster: 'royal' | 'family' | 'animals' | 'parts';
+/**
+ * Slide 4 (Step 2 of 4) — Simplified, Spacious 4-Beat Full-Screen Story:
+ *   Beat 0: Placing ONE idea in X/Y space ("חתול = (25, 20)") — every point in space IS numbers!
+ *   Beat 1: Placing more ideas — nearby points form Idea Zones ("אזור החיות", "אזור האדם", "אזור המלוכה").
+ *   Beat 2: Horizontal relationship (+50 on X: ילד -> ילדה glides onto חתול -> חתולה).
+ *   Beat 3: Vertical relationship (+33 on Y: ילד -> מלך glides onto ילדה -> מלכה).
+ */
+
+const BEATS = [
+  { id: 'place', pill: 'א. מניחים רעיון במרחב' },
+  { id: 'zones', pill: 'ב. נוצרים אזורים' },
+  { id: 'x-link', pill: 'ג. קשר אופקי (ימינה)' },
+  { id: 'y-link', pill: 'ד. קשר אנכי (למעלה)' },
+] as const;
+
+interface IdeaPoint {
+  word: string;
+  mx: number; // Math X in [0..100]
+  my: number; // Math Y in [0..100]
+  color: string;
 }
 
-// 100% mathematically consistent 2D semantic grid across ALL zones:
-// - Moving RIGHT by +20 (dy = 0): ALWAYS Male -> Female!
-// - Moving UP by -22 in SVG y (dx = 0): ALWAYS Young -> Adult!
-const TOKEN_POINTS: TokenPoint[] = [
-  // Zone 1: Royalty (top-left) — dx=+20, dy=-22
-  { token: 'מלך', x: 18, y: 22, cluster: 'royal' },
-  { token: 'מלכה', x: 38, y: 22, cluster: 'royal' },
-  { token: 'נסיך', x: 18, y: 44, cluster: 'royal' },
-  { token: 'נסיכה', x: 38, y: 44, cluster: 'royal' },
-
-  // Zone 2: Family (top-right) — EXACT SAME dx=+20, dy=-22
-  { token: 'אבא', x: 64, y: 22, cluster: 'family' },
-  { token: 'אמא', x: 84, y: 22, cluster: 'family' },
-  { token: 'ילד', x: 64, y: 44, cluster: 'family' },
-  { token: 'ילדה', x: 84, y: 44, cluster: 'family' },
-
-  // Zone 3: Animals (bottom-left) — EXACT SAME dx=+20, dy=-22, featuring חתול -> חתולה from Slide 2!
-  { token: 'חתול', x: 18, y: 66, cluster: 'animals' },
-  { token: 'חתולה', x: 38, y: 66, cluster: 'animals' },
-  { token: 'גור', x: 18, y: 88, cluster: 'animals' },
-  { token: 'גורה', x: 38, y: 88, cluster: 'animals' },
-
-  // Zone 4: Subword Suffix Pieces from Step 1 (bottom-right) — EXACT SAME dx=+20
-  { token: '־ים', x: 64, y: 77, cluster: 'parts' },
-  { token: '־ות', x: 84, y: 77, cluster: 'parts' },
+const POINTS: IdeaPoint[] = [
+  // Animals zone (Y ~ 20)
+  { word: 'כלב', mx: 14, my: 24, color: '#34d399' },
+  { word: 'חתול', mx: 25, my: 20, color: '#34d399' },
+  { word: 'חתולה', mx: 75, my: 20, color: '#34d399' },
+  // People zone (Y = 55)
+  { word: 'ילד', mx: 25, my: 55, color: '#fbbf24' },
+  { word: 'ילדה', mx: 75, my: 55, color: '#fbbf24' },
+  // Royalty zone (Y = 88)
+  { word: 'מלך', mx: 25, my: 88, color: '#c084fc' },
+  { word: 'מלכה', mx: 75, my: 88, color: '#c084fc' },
 ];
 
-interface VectorExperiment {
-  id: string;
-  label: string;
-  axis: 'x' | 'y';
-  startToken: string;
-  refFrom: string;
-  refTo: string;
-  resultToken: string;
-  formulaParts: { base: string; minus: string; plus: string; res: string };
-  badgeText: string;
-  step1Text: string;
-  step2Text: string;
-  step3Text: string;
-}
-
-const VECTOR_EXPERIMENTS: VectorExperiment[] = [
-  {
-    id: 'cat-female',
-    label: 'ימינה (זכר ← נקבה): חתול ← חתולה',
-    axis: 'x',
-    startToken: 'חתול',
-    refFrom: 'ילד',
-    refTo: 'ילדה',
-    resultToken: 'חתולה',
-    formulaParts: { base: 'חתול', minus: 'ילד', plus: 'ילדה', res: 'חתולה' },
-    badgeText: '+20 צעדים ימינה',
-    step1Text: 'מודדים את החץ מ"ילד" אל "ילדה" (+20 צעדים ימינה = נקבה).',
-    step2Text: 'מרימים בדיוק את אותו החץ ומניחים אותו על "חתול" באזור החיות!',
-    step3Text: 'הנקודה גולשת ימינה ונוחתת בול על "חתולה" — החתולה מהסיפור שלנו!',
-  },
-  {
-    id: 'king-queen',
-    label: 'ימינה (זכר ← נקבה): מלך ← מלכה',
-    axis: 'x',
-    startToken: 'מלך',
-    refFrom: 'ילד',
-    refTo: 'ילדה',
-    resultToken: 'מלכה',
-    formulaParts: { base: 'מלך', minus: 'ילד', plus: 'ילדה', res: 'מלכה' },
-    badgeText: '+20 צעדים ימינה',
-    step1Text: 'מודדים שוב את אותו מעבר אופקי מ"ילד" אל "ילדה" (+20 ימינה).',
-    step2Text: 'מניחים את אותו החץ על "מלך" באזור המלוכה!',
-    step3Text: 'הנקודה נוחתת בדיוק על "מלכה"!',
-  },
-  {
-    id: 'kitten-cat',
-    label: 'למעלה (צעיר ← מבוגר): גור ← חתול',
-    axis: 'y',
-    startToken: 'גור',
-    refFrom: 'ילד',
-    refTo: 'אבא',
-    resultToken: 'חתול',
-    formulaParts: { base: 'גור', minus: 'ילד', plus: 'אבא', res: 'חתול' },
-    badgeText: '+22 צעדים למעלה',
-    step1Text: 'מודדים את המעבר האנכי מ"ילד" למעלה אל "אבא" (צעיר ← מבוגר).',
-    step2Text: 'מרימים את אותו חץ אנכי ומניחים אותו על "גור" באזור החיות!',
-    step3Text: 'הנקודה עולה ישר למעלה ונוחתת בדיוק על "חתול"!',
-  },
-  {
-    id: 'suffix-jump',
-    label: 'ימינה על חתיכת סיומת: ־ים ← ־ות',
-    axis: 'x',
-    startToken: '־ים',
-    refFrom: 'אבא',
-    refTo: 'אמא',
-    resultToken: '־ות',
-    formulaParts: { base: '־ים', minus: 'אבא', plus: 'אמא', res: '־ות' },
-    badgeText: '+20 צעדים ימינה',
-    step1Text: 'מודדים את החץ מ"אבא" אל "אמא" (+20 ימינה).',
-    step2Text: 'מניחים אותו על חתיכת הסיומת "־ים" (משלב 1)!',
-    step3Text: 'אפילו על סיומות של מילים — אותו חץ מביא אותנו ל-"־ות"!',
-  },
-];
-
-const GENDER_PAIRS: Array<[string, string]> = [
-  ['מלך', 'מלכה'],
-  ['נסיך', 'נסיכה'],
-  ['אבא', 'אמא'],
-  ['ילד', 'ילדה'],
-  ['חתול', 'חתולה'],
-  ['גור', 'גורה'],
-  ['־ים', '־ות'],
-];
-
-const AGE_PAIRS: Array<[string, string]> = [
-  ['נסיך', 'מלך'],
-  ['נסיכה', 'מלכה'],
-  ['ילד', 'אבא'],
-  ['ילדה', 'אמא'],
-  ['גור', 'חתול'],
-  ['גורה', 'חתולה'],
-];
-
-const CLUSTER_COLORS: Record<TokenPoint['cluster'], { dot: string; label: string; name: string }> = {
-  royal: { dot: '#c084fc', label: 'text-violet-300', name: 'אזור המלוכה' },
-  family: { dot: '#fbbf24', label: 'text-amber-300', name: 'אזור המשפחה' },
-  animals: { dot: '#34d399', label: 'text-emerald-300', name: 'אזור החיות' },
-  parts: { dot: '#38bdf8', label: 'text-sky-300', name: 'אזור חתיכות סיומת' },
-};
-
-function dist(a: TokenPoint, b: TokenPoint) {
-  return Math.hypot(a.x - b.x, a.y - b.y);
-}
-
-const ClusterIcon: React.FC<{ cluster: TokenPoint['cluster']; className?: string }> = ({ cluster, className = 'w-5 h-5' }) => {
-  if (cluster === 'royal') return <Crown className={`${className} text-violet-300`} />;
-  if (cluster === 'family') return <Users className={`${className} text-amber-300`} />;
-  if (cluster === 'animals') return <PawPrint className={`${className} text-emerald-300`} />;
-  return <Puzzle className={`${className} text-sky-300`} />;
-};
+// Convert math [0..100] coordinates into wide SVG viewBox [0..210 x 0..102]
+const AXIS_X0 = 38;
+const AXIS_Y0 = 85;
+const toSvgX = (mx: number) => AXIS_X0 + (mx / 100) * 144;
+const toSvgY = (my: number) => AXIS_Y0 - (my / 100) * 73;
 
 const PositionalEncodingVisual: React.FC = () => {
   const [pos, setPos] = useState(0);
@@ -167,9 +51,9 @@ const PositionalEncodingVisual: React.FC = () => {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-300">
-        בניגוד לבני אדם שקוראים מילה אחרי מילה, <strong>המכונה קוראת את כל המילים במשפט בבת אחת!</strong> אם לא נוסיף לכל מילה "מספר מיקום" (<strong>Positional Encoding</strong>), המכונה לא תדע להבדיל בין{' '}
+        בניגוד לבני אדם שקוראים מילה אחרי מילה, <strong>המכונה קוראת את כל המילים במשפט בבת אחת!</strong> לכן מוסיפים לנקודה של כל מילה גם "מספר מיקום" (<strong>Positional Encoding</strong>), כדי להבדיל בין{' '}
         <span className="text-emerald-300">"החתולה רדפה אחרי הכלב"</span> לבין{' '}
-        <span className="text-rose-300">"הכלב רדף אחרי החתולה"</span>!
+        <span className="text-rose-300">"הכלב רדף אחרי החתולה"</span>.
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -194,7 +78,7 @@ const PositionalEncodingVisual: React.FC = () => {
 
       <div className="p-4 rounded-2xl bg-slate-950/90 border border-cyan-500/30 space-y-2">
         <div className="text-xs text-slate-400">
-          חתימת המיקום המתמטית שמתווספת למילה "{words[pos]}" (מיקום {pos + 1}):
+          חתימת המיקום שמתווספת למילה "{words[pos]}" (מיקום {pos + 1}):
         </div>
         <div className="grid grid-cols-8 gap-1.5" dir="ltr">
           {Array.from({ length: 8 }).map((_, d) => {
@@ -221,500 +105,551 @@ const PositionalEncodingVisual: React.FC = () => {
 };
 
 export const Slide04Embeddings: React.FC = () => {
-  const [selected, setSelected] = useState<TokenPoint>(TOKEN_POINTS[9]); // חתולה
-  const [mode, setMode] = useState<'explore' | 'gender' | 'age' | 'math'>('math');
-  const [expIdx, setExpIdx] = useState(0);
-  const [animStep, setAnimStep] = useState<0 | 1 | 2>(0);
+  const [beat, setBeat] = useState(0);
+  const [arrowCarried, setArrowCarried] = useState(false);
 
-  const byToken = new Map(TOKEN_POINTS.map((p) => [p.token, p]));
-  const exp = VECTOR_EXPERIMENTS[expIdx];
-  const startPt = byToken.get(exp.startToken)!;
-  const refFromPt = byToken.get(exp.refFrom)!;
-  const refToPt = byToken.get(exp.refTo)!;
-  const resPt = byToken.get(exp.resultToken)!;
-
+  // Intercept Space / ArrowLeft / ArrowRight to step calmly through the 4 beats
   useEffect(() => {
-    if (mode !== 'math') return;
-    setAnimStep(0);
-    const t1 = window.setTimeout(() => {
-      soundEngine.playPop();
-      setAnimStep(1);
-    }, 950);
-    const t2 = window.setTimeout(() => {
-      soundEngine.playPop();
-      setAnimStep(2);
-    }, 2150);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, [mode, expIdx]);
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
-  const replayAnimation = () => {
+      if (e.key === ' ' || e.key === 'ArrowLeft' || e.key === 'PageDown') {
+        if (beat < BEATS.length - 1) {
+          e.preventDefault();
+          soundEngine.playPop();
+          setBeat((b) => b + 1);
+        }
+      } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
+        if (beat > 0) {
+          e.preventDefault();
+          soundEngine.playPop();
+          setBeat((b) => b - 1);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, [beat]);
+
+  // Smooth automatic arrow glide on Beats 2 and 3
+  useEffect(() => {
+    setArrowCarried(false);
+    if (beat !== 2 && beat !== 3) return;
+    const t = window.setTimeout(() => {
+      soundEngine.playPop();
+      setArrowCarried(true);
+    }, 950);
+    return () => clearTimeout(t);
+  }, [beat]);
+
+  const replayArrow = () => {
     soundEngine.playPop();
-    setAnimStep(0);
+    setArrowCarried(false);
     window.setTimeout(() => {
       soundEngine.playPop();
-      setAnimStep(1);
-    }, 900);
-    window.setTimeout(() => {
-      soundEngine.playPop();
-      setAnimStep(2);
-    }, 2050);
+      setArrowCarried(true);
+    }, 850);
   };
 
-  const dx = refToPt.x - refFromPt.x;
-  const dy = refToPt.y - refFromPt.y;
-  const carryX = animStep >= 1 ? startPt.x - refFromPt.x : 0;
-  const carryY = animStep >= 1 ? startPt.y - refFromPt.y : 0;
-
-  const neighbors = TOKEN_POINTS.filter((w) => w.token !== selected.token && w.cluster === selected.cluster)
-    .map((w) => ({ ...w, similarity: Math.max(45, Math.round(100 - dist(selected, w) * 1.4)) }))
-    .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, 3);
-
-  const cometX = animStep === 2 ? resPt.x : startPt.x;
-  const cometY = animStep === 2 ? resPt.y : startPt.y;
+  const catX = toSvgX(25);
+  const catY = toSvgY(20);
+  const femX = toSvgX(75);
+  const boyY = toSvgY(55);
+  const kingY = toSvgY(88);
 
   return (
-    <div className="w-full rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-emerald-500/30 shadow-2xl px-6 md:px-10 py-3.5 space-y-2.5">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <span className="inline-block px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold">
-            שלב 2 מתוך 4 • מה כל מספר אומר? (אזורים של רעיונות)
-          </span>
-          <h2 className="text-2xl md:text-3xl font-black text-white mt-1">
-            מפת הרעיונות: לכל אזור ולכל כיוון יש משמעות!
-          </h2>
-        </div>
-
-        <DeepDiveDrawer
-          title="איך משמעות נשמרת במספרים? (Embeddings ומיקום במשפט)"
-          subtitle="במפה שלנו יש 2 כיוונים (מין וגיל) — בבינה מלאכותית אמיתית יש אלפי כיוונים במקביל!"
-          tabs={[
-            {
-              id: 'arithmetic',
-              label: 'חשבון עם רעיונות (Embeddings)',
-              content: (
-                <div className="space-y-4">
-                  <p className="text-sm text-slate-300">
-                    בשפה המקצועית, לנקודה של כל מילה במפה קוראים <strong>Embedding (שיבוץ וקטורי)</strong>. כאן ציירנו מפה עם <strong>2 צירים בלבד</strong>: ימינה/שמאלה (זכר/נקבה) ולמעלה/למטה (צעיר/מבוגר). במודל אמיתי יש <strong>4,096 צירים ומעלה</strong> — ציר לגודל, ציר לרגש, ציר לאוכל, ציר למקומות ועוד!
-                  </p>
-                  <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-700 font-mono text-center text-cyan-300 text-sm" dir="ltr">
-                    CosineSimilarity(A, B) = (A · B) / (‖A‖ × ‖B‖)
-                  </div>
-                </div>
-              ),
-            },
-            {
-              id: 'pos',
-              label: 'איך המחשב זוכר את סדר המילים?',
-              content: <PositionalEncodingVisual />,
-            },
-          ]}
-        />
-      </div>
-
-      {/* Mode Switcher Bar */}
+    <div className="w-full h-full min-h-[510px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-emerald-500/30 shadow-2xl px-6 md:px-10 py-3.5 space-y-2">
+      {/* Clean Top Bar: Step Pills + Optional Deep Dive */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => {
-              soundEngine.playPop();
-              setMode('math');
-            }}
-            className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
-              mode === 'math'
-                ? 'bg-gradient-to-l from-violet-500 to-cyan-500 text-white border-cyan-300 shadow-lg'
-                : 'bg-slate-800/90 text-cyan-300 border-cyan-400/40 hover:bg-slate-700'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>מרימים חץ ומעבירים בין אזורים!</span>
-          </button>
-          <button
-            onClick={() => {
-              soundEngine.playPop();
-              setMode('gender');
-            }}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
-              mode === 'gender'
-                ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-lg'
-                : 'bg-slate-800/90 text-amber-300 border-amber-400/40 hover:bg-slate-700'
-            }`}
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>כיוון ימינה: זכר ← נקבה</span>
-          </button>
-          <button
-            onClick={() => {
-              soundEngine.playPop();
-              setMode('age');
-            }}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
-              mode === 'age'
-                ? 'bg-emerald-400 text-slate-950 border-emerald-200 shadow-lg'
-                : 'bg-slate-800/90 text-emerald-300 border-emerald-400/40 hover:bg-slate-700'
-            }`}
-          >
-            <ArrowUpDown className="w-3.5 h-3.5" />
-            <span>כיוון למעלה: צעיר ← מבוגר</span>
-          </button>
-          <button
-            onClick={() => {
-              soundEngine.playPop();
-              setMode('explore');
-            }}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
-              mode === 'explore'
-                ? 'bg-indigo-500 text-white border-indigo-300 shadow-lg'
-                : 'bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-700'
-            }`}
-          >
-            <Compass className="w-3.5 h-3.5" />
-            <span>לחיצה חופשית על אזורים</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold ml-1">
+            שלב 2 מתוך 4 • מרחב הרעיונות
+          </span>
+          {BEATS.map((b, idx) => {
+            const active = idx === beat;
+            const done = idx < beat;
+            return (
+              <button
+                key={b.id}
+                onClick={() => {
+                  soundEngine.playPop();
+                  setBeat(idx);
+                }}
+                className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-gradient-to-l from-emerald-400 to-cyan-400 text-slate-950 shadow-lg scale-105'
+                    : done
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25'
+                    : 'bg-slate-800/70 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {b.pill}
+              </button>
+            );
+          })}
         </div>
 
-        {mode === 'math' && (
-          <button
-            onClick={replayAnimation}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            <span>הפעל שוב</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {(beat === 2 || beat === 3) && (
+            <button
+              onClick={replayArrow}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs cursor-pointer transition"
+            >
+              <Play className="w-3 h-3 fill-current" />
+              <span>הזז שוב</span>
+            </button>
+          )}
+          {beat > 0 && (
+            <button
+              onClick={() => {
+                soundEngine.playPop();
+                setBeat(0);
+              }}
+              className="inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer ml-1"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>מהתחלה</span>
+            </button>
+          )}
+          <DeepDiveDrawer
+            title="איך משמעות נשמרת במספרים? (Embeddings ומיקום במשפט)"
+            subtitle="במרחב שעל המסך יש 2 צירים (X ו-Y) — בבינה מלאכותית אמיתית יש אלפי צירים!"
+            tabs={[
+              {
+                id: 'embeddings',
+                label: 'מרחב של אלפי מספרים (Embeddings)',
+                content: (
+                  <div className="space-y-4">
+                    <p className="text-sm text-slate-300">
+                      על המסך כל מילה קיבלה <strong>2 מספרים בלבד: <code dir="ltr">(X, Y)</code></strong>. במודל שפה אמיתי כמו Gemini או ChatGPT כל מילה מקבלת רשימה של <strong>4,096 מספרים ומעלה</strong> — ציר למין, ציר לגיל, ציר לגודל, ציר לרגש, ציר לאוכל ועוד! לרשימת המספרים הזו קוראים <strong>Embedding</strong>.
+                    </p>
+                    <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-700 font-mono text-center text-cyan-300 text-sm" dir="ltr">
+                      חתול = [25, 20, -0.42, 0.91, ... 4,096 מספרים]
+                    </div>
+                  </div>
+                ),
+              },
+              {
+                id: 'pos',
+                label: 'איך המחשב זוכר את סדר המילים?',
+                content: <PositionalEncodingVisual />,
+              },
+            ]}
+          />
+        </div>
       </div>
 
-      {/* Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
-        {/* Interactive 2D Idea-Zones Map */}
-        <div className="lg:col-span-2 rounded-3xl bg-slate-950/85 border border-slate-800 p-2.5 relative flex items-center justify-center">
-          <svg viewBox="0 0 100 103" className="w-full h-[250px] md:h-[260px]">
-            <defs>
-              <filter id="glowNode">
-                <feGaussianBlur stdDeviation="1.4" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
+      {/* Focused Short Headline for the Active Beat */}
+      <div className="text-center">
+        <h2 className="text-2xl md:text-3xl font-black text-white">
+          {beat === 0 && 'איך מחשב שומר רעיון? הוא מניח אותו כנקודה במערכת צירים!'}
+          {beat === 1 && 'רעיונות דומים יושבים קרוב במרחב — ויוצרים אזורים!'}
+          {beat === 2 && 'הקשר במרחב: צעד של +50 ימינה הופך זכר לנקבה בכל אזור!'}
+          {beat === 3 && 'וגם למעלה זה עובד: אותו צעד למעלה לוקח מאדם למלוכה!'}
+        </h2>
+      </div>
 
-            {/* Map Grid */}
-            {[20, 40, 60, 80].map((v) => (
-              <g key={`grid-${v}`}>
-                <line x1={v} y1={6} x2={v} y2={94} stroke="rgba(148,163,184,0.12)" strokeWidth="0.35" strokeDasharray="1.5 1.5" />
-                <line x1={7} y1={v} x2={95} y2={v} stroke="rgba(148,163,184,0.12)" strokeWidth="0.35" strokeDasharray="1.5 1.5" />
-              </g>
-            ))}
+      {/* FULL-WIDTH, UNCLUTTERED X/Y COORDINATE STAGE (dir="ltr" keeps SVG coordinates & pairs unflipped!) */}
+      <div
+        dir="ltr"
+        className="flex-1 flex items-center justify-center rounded-3xl bg-slate-950/90 border border-slate-800 px-4 py-2 relative overflow-hidden"
+      >
+        <svg viewBox="0 0 212 100" className="w-full h-[300px] md:h-[330px]">
+          <defs>
+            {/* userSpaceOnUse avoids 0-height clipping on horizontal/vertical lines! */}
+            <filter id="mapGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="212" height="100">
+              <feGaussianBlur stdDeviation="1.4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
 
-            {/* X & Y Axes */}
-            <line x1={7} y1={94} x2={96} y2={94} stroke="rgba(148,163,184,0.5)" strokeWidth="0.6" />
-            <line x1={7} y1={94} x2={7} y2={4} stroke="rgba(148,163,184,0.5)" strokeWidth="0.6" />
-            <text x={52} y={100} textAnchor="middle" fill="#fbbf24" fontSize="2.8" fontWeight="800">
-              ציר X (ימינה): זכר —————→ נקבה
-            </text>
-            <text x={3.2} y={50} textAnchor="middle" fill="#34d399" fontSize="2.8" fontWeight="800" transform="rotate(-90 3.2 50)">
-              ציר Y (למעלה): צעיר —————→ מבוגר
-            </text>
+          {/* Subtle Coordinate Grid */}
+          {[25, 50, 75, 100].map((mx) => (
+            <line
+              key={`gx-${mx}`}
+              x1={toSvgX(mx)}
+              y1={10}
+              x2={toSvgX(mx)}
+              y2={AXIS_Y0}
+              stroke="rgba(148,163,184,0.12)"
+              strokeWidth="0.4"
+              strokeDasharray="1.8 1.8"
+            />
+          ))}
+          {[20, 55, 88].map((my) => (
+            <line
+              key={`gy-${my}`}
+              x1={AXIS_X0}
+              y1={toSvgY(my)}
+              x2={188}
+              y2={toSvgY(my)}
+              stroke="rgba(148,163,184,0.12)"
+              strokeWidth="0.4"
+              strokeDasharray="1.8 1.8"
+            />
+          ))}
 
-            {/* 4 Idea-Zones ("אזורים") matching Slide 2 terminology! */}
-            <rect x="10" y="12" width="36" height="38" rx="6" fill="rgba(192,132,252,0.08)" stroke="rgba(192,132,252,0.28)" strokeWidth="0.4" strokeDasharray="1.5 1" />
-            <text x="28" y="10" textAnchor="middle" fill="#c084fc" fontSize="3.1" fontWeight="800">אזור המלוכה</text>
+          {/* Main X & Y Axes */}
+          <line x1={AXIS_X0} y1={AXIS_Y0} x2={190} y2={AXIS_Y0} stroke="#94a3b8" strokeWidth="0.8" />
+          <line x1={AXIS_X0} y1={AXIS_Y0} x2={AXIS_X0} y2={8} stroke="#94a3b8" strokeWidth="0.8" />
 
-            <rect x="56" y="12" width="36" height="38" rx="6" fill="rgba(251,191,36,0.08)" stroke="rgba(251,191,36,0.28)" strokeWidth="0.4" strokeDasharray="1.5 1" />
-            <text x="74" y="10" textAnchor="middle" fill="#fbbf24" fontSize="3.1" fontWeight="800">אזור המשפחה</text>
+          {/* X-Axis Ruler Ticks */}
+          <text x={AXIS_X0} y={91.5} textAnchor="middle" fill="#64748b" fontSize="3.2" fontWeight="700">0</text>
+          <text x={catX} y={92} textAnchor="middle" fill="#38bdf8" fontSize="3.5" fontWeight="800">X = 25 (זכר)</text>
+          <text x={toSvgX(50)} y={91.5} textAnchor="middle" fill="#64748b" fontSize="3.2" fontWeight="700">50</text>
+          <text x={femX} y={92} textAnchor="middle" fill="#f472b6" fontSize="3.5" fontWeight="800">X = 75 (נקבה)</text>
+          <text x={toSvgX(100)} y={91.5} textAnchor="middle" fill="#64748b" fontSize="3.2" fontWeight="700">100</text>
+          <text x={112} y={98.2} textAnchor="middle" fill="#fbbf24" fontSize="3.6" fontWeight="900">
+            זכר ————————→ נקבה
+          </text>
 
-            <rect x="10" y="56" width="36" height="36" rx="6" fill="rgba(52,211,153,0.09)" stroke="rgba(52,211,153,0.32)" strokeWidth="0.4" strokeDasharray="1.5 1" />
-            <text x="28" y="54" textAnchor="middle" fill="#34d399" fontSize="3.1" fontWeight="800">אזור החיות (מהסיפור שלנו!)</text>
+          {/* Y-Axis Title + Ruler Ticks (cleanly to the LEFT of x=38!) */}
+          <text x={7} y={48} textAnchor="middle" fill="#34d399" fontSize="3.5" fontWeight="800" transform="rotate(-90 7 48)">
+            סוג הרעיון ↑
+          </text>
+          <text x={24} y={catY + 1.2} textAnchor="middle" fill="#34d399" fontSize="3.2" fontWeight="800">20 (חיה)</text>
+          <text x={24} y={boyY + 1.2} textAnchor="middle" fill="#fbbf24" fontSize="3.2" fontWeight="800">55 (אדם)</text>
+          <text x={24} y={kingY + 1.2} textAnchor="middle" fill="#c084fc" fontSize="3.2" fontWeight="800">88 (מלוכה)</text>
 
-            <rect x="56" y="65" width="36" height="23" rx="6" fill="rgba(56,189,248,0.08)" stroke="rgba(56,189,248,0.28)" strokeWidth="0.4" strokeDasharray="1.5 1" />
-            <text x="74" y="63" textAnchor="middle" fill="#38bdf8" fontSize="3.1" fontWeight="800">אזור חתיכות סיומת</text>
+          {/* BEAT 0: Placing ONE Single Idea ("חתול = (25, 20)") with clear crosshairs! */}
+          {beat === 0 && (
+            <g>
+              {/* Dashed Crosshair Guides to X=25 and Y=20 */}
+              <line
+                x1={catX}
+                y1={AXIS_Y0}
+                x2={catX}
+                y2={catY}
+                stroke="#38bdf8"
+                strokeWidth="1.1"
+                strokeDasharray="2.2 1.6"
+              />
+              <line
+                x1={AXIS_X0}
+                y1={catY}
+                x2={catX}
+                y2={catY}
+                stroke="#34d399"
+                strokeWidth="1.1"
+                strokeDasharray="2.2 1.6"
+              />
 
-            {/* MODE: Explore */}
-            {mode === 'explore' &&
-              neighbors.map((n) => (
-                <line
-                  key={n.token}
-                  x1={selected.x}
-                  y1={selected.y}
-                  x2={n.x}
-                  y2={n.y}
-                  stroke={CLUSTER_COLORS[selected.cluster].dot}
-                  strokeWidth="0.7"
-                  strokeDasharray="1.8 1.2"
-                  opacity={0.85}
-                />
-              ))}
+              {/* Glowing Single Point: חתול */}
+              <circle cx={catX} cy={catY} r="7.5" fill="#34d399" opacity="0.25" />
+              <circle cx={catX} cy={catY} r="3.8" fill="#34d399" stroke="#ffffff" strokeWidth="1" filter="url(#mapGlow)" />
 
-            {/* MODE: Horizontal X-Axis (Male -> Female) */}
-            {mode === 'gender' &&
-              GENDER_PAIRS.map(([m, f]) => {
-                const a = byToken.get(m);
-                const b = byToken.get(f);
-                if (!a || !b) return null;
-                return (
-                  <g key={`${m}-${f}`}>
-                    <line x1={a.x + 2.8} y1={a.y} x2={b.x - 3.2} y2={b.y} stroke="#fbbf24" strokeWidth="1.2" />
-                    <circle cx={b.x - 3.0} cy={b.y} r="1.2" fill="#fbbf24" />
-                  </g>
-                );
-              })}
+              {/* Big Clear Coordinate Callout Box */}
+              <rect
+                x={catX - 23}
+                y={catY - 21}
+                width="46"
+                height="15"
+                rx="3.5"
+                fill="#0f172a"
+                stroke="#34d399"
+                strokeWidth="0.85"
+              />
+              <text x={catX} y={catY - 14.2} textAnchor="middle" fill="#ffffff" fontSize="4.6" fontWeight="900">
+                חתול
+              </text>
+              <text x={catX} y={catY - 8.4} textAnchor="middle" fill="#6ee7b7" fontSize="3.5" fontWeight="800">
+                (25, 20)
+              </text>
 
-            {/* MODE: Vertical Y-Axis (Young -> Adult) */}
-            {mode === 'age' &&
-              AGE_PAIRS.map(([young, adult]) => {
-                const a = byToken.get(young);
-                const b = byToken.get(adult);
-                if (!a || !b) return null;
-                return (
-                  <g key={`${young}-${adult}`}>
-                    <line x1={a.x} y1={a.y - 3.2} x2={b.x} y2={b.y + 3.2} stroke="#34d399" strokeWidth="1.2" />
-                    <circle cx={b.x} cy={b.y + 3.0} r="1.2" fill="#34d399" />
-                  </g>
-                );
-              })}
-
-            {/* Token Nodes */}
-            {TOKEN_POINTS.map((wp) => {
-              const isSel = mode === 'explore' && wp.token === selected.token;
-              const isMathHighlight =
-                mode === 'math' &&
-                (wp.token === exp.startToken ||
-                  wp.token === exp.refFrom ||
-                  wp.token === exp.refTo ||
-                  (animStep >= 2 && wp.token === exp.resultToken));
-              const color = CLUSTER_COLORS[wp.cluster].dot;
-              return (
-                <g
-                  key={wp.token}
-                  onClick={() => {
-                    soundEngine.playPop();
-                    setSelected(wp);
-                    if (mode !== 'explore') setMode('explore');
-                  }}
-                  className="cursor-pointer"
-                >
-                  {(isSel || isMathHighlight) && (
-                    <circle cx={wp.x} cy={wp.y} r="5.0" fill={color} opacity={0.28} />
-                  )}
-                  <circle
-                    cx={wp.x}
-                    cy={wp.y}
-                    r={isSel || isMathHighlight ? 3.0 : 2.1}
-                    fill={color}
-                    stroke="#0f172a"
-                    strokeWidth="0.6"
-                  />
-                  <text
-                    x={wp.x}
-                    y={wp.y - 3.5}
-                    textAnchor="middle"
-                    fill={isSel || isMathHighlight ? '#ffffff' : '#cbd5e1'}
-                    fontSize={isSel || isMathHighlight ? '3.9' : '3.2'}
-                    fontWeight={isSel || isMathHighlight ? '800' : '600'}
-                  >
-                    {wp.token}
-                  </text>
-                </g>
-              );
-            })}
-
-            {/* MODE: Physically Lifting & Carrying Arrow Piece across Zones! */}
-            {mode === 'math' && (
-              <g style={{ pointerEvents: 'none' }}>
-                <line
-                  x1={refFromPt.x}
-                  y1={refFromPt.y}
-                  x2={refToPt.x}
-                  y2={refToPt.y}
-                  stroke="#22d3ee"
-                  strokeWidth="1.0"
-                  strokeDasharray="1.8 1.2"
-                  opacity="0.6"
-                />
-
-                <g
-                  style={{
-                    transform: `translate(${carryX}px, ${carryY}px)`,
-                    transition: 'transform 1.0s cubic-bezier(0.22, 1, 0.36, 1)',
-                  }}
-                >
-                  <line
-                    x1={refFromPt.x}
-                    y1={refFromPt.y}
-                    x2={refFromPt.x + dx}
-                    y2={refFromPt.y + dy}
-                    stroke={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    filter="url(#glowNode)"
-                  />
-                  <circle
-                    cx={refFromPt.x + dx}
-                    cy={refFromPt.y + dy}
-                    r="1.9"
-                    fill={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
-                    stroke="#fff"
-                    strokeWidth="0.5"
-                  />
-                  <rect
-                    x={exp.axis === 'x' ? refFromPt.x + dx / 2 - 11.5 : refFromPt.x + 3.2}
-                    y={exp.axis === 'x' ? refFromPt.y + 3.0 : refFromPt.y + dy / 2 - 2.6}
-                    width="23"
-                    height="5.0"
-                    rx="1.8"
-                    fill="#0f172a"
-                    fillOpacity="0.96"
-                    stroke={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
-                    strokeWidth="0.55"
-                  />
-                  <text
-                    x={exp.axis === 'x' ? refFromPt.x + dx / 2 : refFromPt.x + 14.7}
-                    y={exp.axis === 'x' ? refFromPt.y + 6.4 : refFromPt.y + dy / 2 + 0.8}
-                    textAnchor="middle"
-                    fill={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
-                    fontSize="2.35"
-                    fontWeight="800"
-                  >
-                    {exp.badgeText}
-                  </text>
-                </g>
-
-                {animStep >= 2 && (
-                  <circle cx={resPt.x} cy={resPt.y} r="6.5" fill="#34d399" opacity="0.32" />
-                )}
-                {animStep >= 1 && (
-                  <circle
-                    cx={cometX}
-                    cy={cometY}
-                    r="3.2"
-                    fill="#ffffff"
-                    stroke={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
-                    strokeWidth="1.2"
-                    filter="url(#glowNode)"
-                    style={{ transition: 'cx 0.85s cubic-bezier(0.22, 1, 0.36, 1), cy 0.85s cubic-bezier(0.22, 1, 0.36, 1)' }}
-                  />
-                )}
-              </g>
-            )}
-          </svg>
-        </div>
-
-        {/* Right Interactive Story Panel */}
-        <div className="rounded-3xl bg-slate-950/85 border border-slate-800 p-3.5 flex flex-col justify-between space-y-2">
-          {mode === 'math' ? (
-            <div className="space-y-2">
-              <div className="text-xs font-extrabold text-cyan-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>בחרו ניסוי של העברת חץ בין אזורים:</span>
-              </div>
-
-              <div className="space-y-1">
-                {VECTOR_EXPERIMENTS.map((item, i) => (
-                  <button
-                    key={item.id}
-                    onClick={() => {
-                      soundEngine.playPop();
-                      setExpIdx(i);
-                    }}
-                    className={`w-full text-right px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                      expIdx === i
-                        ? 'bg-emerald-500/25 border-emerald-400 text-white shadow'
-                        : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:bg-slate-800'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Visual Equation */}
-              <div className="p-2 rounded-2xl bg-slate-900 border border-amber-400/35 flex flex-wrap items-center justify-center gap-1.5 text-xs md:text-sm font-black text-white">
-                <span className="px-2 py-0.5 rounded-lg bg-violet-500/25 text-violet-200">{exp.formulaParts.base}</span>
-                <Minus className="w-3.5 h-3.5 text-rose-400" />
-                <span className="px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-200">{exp.formulaParts.minus}</span>
-                <Plus className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-200">{exp.formulaParts.plus}</span>
-                <span className="text-amber-300">=</span>
-                <span className="px-2.5 py-0.5 rounded-lg bg-amber-500 text-slate-950">{exp.formulaParts.res}</span>
-              </div>
-
-              {/* Live 3-Step Narration */}
-              <div className="space-y-1 text-[11px] leading-snug">
-                {[exp.step1Text, exp.step2Text, exp.step3Text].map((txt, idx) => (
-                  <div
-                    key={idx}
-                    className={`px-2.5 py-1.5 rounded-xl border transition-all ${
-                      animStep >= idx
-                        ? 'bg-slate-900 border-cyan-500/40 text-white font-semibold'
-                        : 'bg-slate-950/40 border-slate-800/50 text-slate-500'
-                    }`}
-                  >
-                    <span className="font-mono text-cyan-300 ml-1">{idx + 1}.</span>
-                    {txt}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                  <Compass className="w-3.5 h-3.5 text-emerald-300" />
-                  <span>נקודה נבחרת במפה</span>
-                </span>
-                <span className={`text-xs font-bold ${CLUSTER_COLORS[selected.cluster].label}`}>
-                  {CLUSTER_COLORS[selected.cluster].name}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-900 border border-slate-800">
-                <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                  <ClusterIcon cluster={selected.cluster} className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="text-2xl font-black text-white">{selected.token}</div>
-                  <div className="text-xs font-mono text-cyan-300 mt-0.5" dir="ltr">
-                    X={selected.x}, Y={100 - selected.y}
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-2 pt-1">
-                <div className="text-xs font-bold text-slate-300">שכנים קרובים באותו אזור:</div>
-                {neighbors.map((n) => (
-                  <button
-                    key={n.token}
-                    onClick={() => {
-                      soundEngine.playPop();
-                      setSelected(n);
-                    }}
-                    className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 transition cursor-pointer"
-                  >
-                    <span className="font-bold text-white flex items-center gap-2">
-                      <ClusterIcon cluster={n.cluster} className="w-4 h-4" />
-                      <span>{n.token}</span>
-                    </span>
-                    <span className="font-mono text-xs font-bold text-emerald-300">
-                      קרבה {n.similarity}%
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
+              {/* Gentle Riddle Ghost Point at (75, 20) */}
+              <line
+                x1={femX}
+                y1={AXIS_Y0}
+                x2={femX}
+                y2={catY}
+                stroke="#f472b6"
+                strokeWidth="0.8"
+                strokeDasharray="2 1.6"
+                opacity="0.65"
+              />
+              <circle
+                cx={femX}
+                cy={catY}
+                r="3.8"
+                fill="rgba(244,114,182,0.16)"
+                stroke="#f472b6"
+                strokeWidth="0.95"
+                strokeDasharray="1.5 1.2"
+              />
+              <text x={femX} y={catY - 6.5} textAnchor="middle" fill="#f9a8d4" fontSize="3.9" fontWeight="800">
+                ? = (75, 20)
+              </text>
+            </g>
           )}
 
-          <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-xs text-emerald-100 flex items-start gap-2">
-            <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-emerald-300" />
-            <span>
-              בזכות המפה הזאת המכונה ידעה בשקף 2 ש<strong>"החתולה"</strong> היא גם באזור החיות וגם בצד של <strong>נקבה</strong>!
-            </span>
+          {/* BEATS 1..3: Soft Idea-Zone Halos + Clean Points */}
+          {beat >= 1 && (
+            <>
+              {/* 3 Horizontal Zone Halos */}
+              <rect x="46" y={catY - 10} width="120" height="17" rx="8" fill="rgba(52,211,153,0.08)" stroke="rgba(52,211,153,0.32)" strokeWidth="0.45" strokeDasharray="2 1.5" />
+              <text x="186" y={catY + 1} textAnchor="middle" fill="#34d399" fontSize="3.4" fontWeight="800">אזור החיות</text>
+
+              <rect x="60" y={boyY - 9} width="106" height="16" rx="8" fill="rgba(251,191,36,0.08)" stroke="rgba(251,191,36,0.32)" strokeWidth="0.45" strokeDasharray="2 1.5" />
+              <text x="186" y={boyY + 1} textAnchor="middle" fill="#fbbf24" fontSize="3.4" fontWeight="800">אזור האדם</text>
+
+              <rect x="60" y={kingY - 9} width="106" height="16" rx="8" fill="rgba(192,132,252,0.08)" stroke="rgba(192,132,252,0.32)" strokeWidth="0.45" strokeDasharray="2 1.5" />
+              <text x="186" y={kingY + 1} textAnchor="middle" fill="#c084fc" fontSize="3.4" fontWeight="800">אזור המלוכה</text>
+
+              {/* Points */}
+              {POINTS.map((pt) => {
+                const sx = toSvgX(pt.mx);
+                const sy = toSvgY(pt.my);
+                const isTarget =
+                  (beat === 2 && arrowCarried && pt.word === 'חתולה') ||
+                  (beat === 3 && arrowCarried && pt.word === 'מלכה');
+                return (
+                  <g key={pt.word}>
+                    {isTarget && <circle cx={sx} cy={sy} r="7.5" fill={pt.color} opacity="0.3" />}
+                    <circle
+                      cx={sx}
+                      cy={sy}
+                      r={isTarget ? 3.6 : 2.8}
+                      fill={pt.color}
+                      stroke="#0f172a"
+                      strokeWidth="0.7"
+                    />
+                    <text
+                      x={sx}
+                      y={sy - 4.3}
+                      textAnchor="middle"
+                      fill="#ffffff"
+                      fontSize={isTarget ? '4.5' : '3.8'}
+                      fontWeight="900"
+                    >
+                      {pt.word}
+                    </text>
+                    {beat === 1 && (
+                      <text
+                        x={sx}
+                        y={sy + 5.6}
+                        textAnchor="middle"
+                        fill="#94a3b8"
+                        fontSize="2.7"
+                        fontWeight="700"
+                      >
+                        ({pt.mx}, {pt.my})
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+            </>
+          )}
+
+          {/* BEAT 2: Horizontal Relationship (+50 on X: ילד -> ילדה carried down to חתול -> חתולה!) */}
+          {beat === 2 && (
+            <g style={{ pointerEvents: 'none' }}>
+              {/* Ghost reference arrow on ילד -> ילדה */}
+              <line
+                x1={catX + 3.5}
+                y1={boyY}
+                x2={femX - 4}
+                y2={boyY}
+                stroke="#38bdf8"
+                strokeWidth="1.0"
+                strokeDasharray="2 1.5"
+                opacity="0.6"
+              />
+              {/* Gliding Horizontal Arrow Piece */}
+              <g
+                style={{
+                  transform: `translate(0px, ${arrowCarried ? catY - boyY : 0}px)`,
+                  transition: 'transform 1.0s cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+              >
+                <line
+                  x1={catX + 3.5}
+                  y1={boyY}
+                  x2={femX - 5}
+                  y2={boyY}
+                  stroke="#fbbf24"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  filter="url(#mapGlow)"
+                />
+                <polygon
+                  points={`${femX - 3},${boyY} ${femX - 7.5},${boyY - 2.8} ${femX - 7.5},${boyY + 2.8}`}
+                  fill="#fbbf24"
+                />
+                <rect
+                  x={(catX + femX) / 2 - 18}
+                  y={boyY + 2.8}
+                  width="36"
+                  height="6.2"
+                  rx="2"
+                  fill="#0f172a"
+                  stroke="#fbbf24"
+                  strokeWidth="0.65"
+                />
+                <text
+                  x={(catX + femX) / 2}
+                  y={boyY + 7}
+                  textAnchor="middle"
+                  fill="#fbbf24"
+                  fontSize="3.1"
+                  fontWeight="900"
+                >
+                  50 צעדים ימינה
+                </text>
+              </g>
+            </g>
+          )}
+
+          {/* BEAT 3: Vertical Relationship (+33 on Y: ילד -> מלך carried right to ילדה -> מלכה!) */}
+          {beat === 3 && (
+            <g style={{ pointerEvents: 'none' }}>
+              {/* Ghost reference arrow on ילד -> מלך (starts cleanly above the label "ילד") */}
+              <line
+                x1={catX}
+                y1={boyY - 8}
+                x2={catX}
+                y2={kingY + 4}
+                stroke="#38bdf8"
+                strokeWidth="1.0"
+                strokeDasharray="2 1.5"
+                opacity="0.6"
+              />
+              {/* Gliding Vertical Arrow Piece */}
+              <g
+                style={{
+                  transform: `translate(${arrowCarried ? femX - catX : 0}px, 0px)`,
+                  transition: 'transform 1.0s cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+              >
+                <line
+                  x1={catX}
+                  y1={boyY - 8}
+                  x2={catX}
+                  y2={kingY + 5.5}
+                  stroke="#34d399"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  filter="url(#mapGlow)"
+                />
+                <polygon
+                  points={`${catX},${kingY + 3.2} ${catX - 2.8},${kingY + 7.5} ${catX + 2.8},${kingY + 7.5}`}
+                  fill="#34d399"
+                />
+                <rect
+                  x={catX - 38}
+                  y={(boyY - 4 + kingY) / 2 - 3.1}
+                  width="35"
+                  height="6.2"
+                  rx="2"
+                  fill="#0f172a"
+                  stroke="#34d399"
+                  strokeWidth="0.65"
+                />
+                <text
+                  x={catX - 20.5}
+                  y={(boyY - 4 + kingY) / 2 + 1.1}
+                  textAnchor="middle"
+                  fill="#34d399"
+                  fontSize="3.1"
+                  fontWeight="900"
+                >
+                  33 צעדים למעלה
+                </text>
+              </g>
+            </g>
+          )}
+        </svg>
+      </div>
+
+      {/* ONE Simple 1-Line Caption + Calm Step Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <button
+          onClick={() => {
+            if (beat > 0) {
+              soundEngine.playPop();
+              setBeat((b) => b - 1);
+            }
+          }}
+          disabled={beat === 0}
+          className="inline-flex items-center gap-1 px-3.5 py-2 rounded-2xl bg-slate-800/80 hover:bg-slate-700 disabled:opacity-25 text-slate-200 text-xs md:text-sm font-bold border border-slate-700 transition cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+          <span>שלב קודם</span>
+        </button>
+
+        <p className="text-sm md:text-lg font-bold text-slate-200 text-center flex-1">
+          {beat === 0 && (
+            <>
+              כל נקודה במרחב היא המספרים שלה:{' '}
+              <strong className="text-emerald-300">
+                חתול = <span dir="ltr">(25, 20)</span>
+              </strong>
+              . מי לדעתכם נמצא ב-
+              <strong className="text-pink-300" dir="ltr">
+                (75, 20)
+              </strong>
+              ?
+            </>
+          )}
+          {beat === 1 && (
+            <>
+              בדיוק —{' '}
+              <strong className="text-pink-300">
+                חתולה = <span dir="ltr">(75, 20)</span>
+              </strong>
+              ! כל מקום במרחב אומר רעיון, ונקודות קרובות יוצרות <strong className="text-emerald-300">אזור</strong>.
+            </>
+          )}
+          {beat === 2 && (
+            <>
+              מעתיקים את החץ מ<strong className="text-amber-300">ילד לילדה (+50 ימינה)</strong> אל{' '}
+              <strong className="text-emerald-300">
+                חתול <span dir="ltr">(25, 20)</span>
+              </strong>{' '}
+              ← ומגיעים בול ל
+              <strong className="text-emerald-300">
+                חתולה <span dir="ltr">(75, 20)</span>
+              </strong>
+              !
+            </>
+          )}
+          {beat === 3 && (
+            <>
+              מעתיקים את החץ מ<strong className="text-amber-300">ילד למלך (+33 למעלה)</strong> אל{' '}
+              <strong className="text-pink-300">
+                ילדה <span dir="ltr">(75, 55)</span>
+              </strong>{' '}
+              ← ומגיעים בול ל
+              <strong className="text-violet-300">
+                מלכה <span dir="ltr">(75, 88)</span>
+              </strong>
+              !
+            </>
+          )}
+        </p>
+
+        {beat < BEATS.length - 1 ? (
+          <button
+            onClick={() => {
+              soundEngine.playPop();
+              setBeat((b) => b + 1);
+            }}
+            className="inline-flex items-center gap-1.5 px-6 py-2 rounded-2xl bg-gradient-to-l from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-black text-sm md:text-base shadow-lg transition hover:scale-105 cursor-pointer"
+          >
+            <span>השלב הבא</span>
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+        ) : (
+          <div className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs md:text-sm">
+            <Sparkles className="w-4 h-4" />
+            <span>המשך לשקף הבא</span>
+            <ArrowLeft className="w-4 h-4" />
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
