@@ -1,14 +1,17 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowLeftRight,
   ChevronLeft,
   ChevronRight,
   Eye,
-  Link2,
+  HelpCircle,
+  Play,
   RotateCcw,
   Search,
   Sparkles,
+  Tag,
   Unlink,
 } from 'lucide-react';
 import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
@@ -16,8 +19,14 @@ import { soundEngine } from '../audio/soundEngine';
 
 const BEATS = [
   { id: 'problem', pill: 'א. הבעיה' },
-  { id: 'solution', pill: 'ב. הפתרון: חיבור הקשר' },
+  { id: 'solution', pill: 'ב. הפתרון: בניית הקשר בשלבים' },
   { id: 'riddle', pill: 'ג. דוגמה חיה: מי זה "הוא"?' },
+] as const;
+
+const BUILD_STEPS = [
+  { id: 1, label: '1. תגי שם ("מי אני?")' },
+  { id: 2, label: '2. שאלה + חצים' },
+  { id: 3, label: '3. עדכון המשמעות!' },
 ] as const;
 
 const QKVYouTubeBridge: React.FC = () => {
@@ -162,59 +171,71 @@ const RIDDLES: StoryRiddle[] = [
   },
 ];
 
-// Beat 1 ("הפתרון"): word-to-word context links in a simple 5-word sentence
-const SOLUTION_WORDS = ['הכלב', 'המהיר', 'תפס', 'כדור', 'אדום'];
+// Beat 1 ("הפתרון"): Question + Name-Tag + Step-by-Step Context Build
+const SOLUTION_WORDS = [
+  { word: 'הכלב', tag: 'חיה • זכר • רץ' },
+  { word: 'המהיר', tag: 'תכונה • מהירות' },
+  { word: 'תפס', tag: 'פעולה • תפיסה' },
+  { word: 'כדור', tag: 'חפץ • זכר • עגול' },
+  { word: 'אדום', tag: 'תכונה • צבע' },
+];
+
 const SOLUTION_LINKS: Record<
   number,
   {
-    title: string;
+    question: string;
     arcs: Array<{ to: number; label: string; color: string; pct: number }>;
-    explain: string;
+    before: string;
+    after: string;
   }
 > = {
   2: {
-    title: 'הפועל "תפס" מחבר בין המבצע לבין מה שנתפס!',
+    question: 'מי ביצע תפיסה? ואת מה אפשר לתפוס?',
     arcs: [
-      { to: 0, label: 'מי תפס? הכלב!', color: '#fbbf24', pct: 49 },
-      { to: 3, label: 'את מה? כדור!', color: '#34d399', pct: 44 },
+      { to: 0, label: 'מי תפס? הכלב! (49%)', color: '#fbbf24', pct: 49 },
+      { to: 3, label: 'את מה? כדור! (44%)', color: '#34d399', pct: 44 },
     ],
-    explain: 'בלי חצים "תפס" היא סתם פעולה באוויר. עם חצים היא מחברת בין "הכלב" (מי עשה) לבין "כדור" (מה נתפס)!',
+    before: '"תפס" (סתם פעולה לבד)',
+    after: '"הכלב תפס כדור!" (פעולה עם מבצע ומטרה)',
   },
   1: {
-    title: 'התיאור "המהיר" מתחבר אל "הכלב"!',
-    arcs: [
-      { to: 0, label: 'מי מהיר? הכלב!', color: '#fbbf24', pct: 86 },
-    ],
-    explain: 'המילה "המהיר" שולחת חץ אל "הכלב" — וכך המחשב יודע שהכלב הוא המהיר, ולא הכדור.',
+    question: 'איזו דמות במשפט יכולה לרוץ מהר?',
+    arcs: [{ to: 0, label: 'מי מהיר? הכלב! (86%)', color: '#fbbf24', pct: 86 }],
+    before: '"המהיר" (סתם תכונה)',
+    after: '"הכלב המהיר!" (שייך לכלב, לא לכדור)',
   },
   4: {
-    title: 'הצבע "אדום" מתחבר אל "כדור"!',
-    arcs: [
-      { to: 3, label: 'מה אדום? הכדור!', color: '#34d399', pct: 88 },
-    ],
-    explain: 'המילה "אדום" שולחת חץ אל "כדור" — כך המחשב מבין שהכדור הוא אדום, ולא הכלב!',
+    question: 'איזה חפץ במשפט אני צובע באדום?',
+    arcs: [{ to: 3, label: 'מה אדום? הכדור! (88%)', color: '#34d399', pct: 88 }],
+    before: '"אדום" (סתם צבע)',
+    after: '"כדור אדום!" (שייך לכדור, לא לכלב)',
   },
   0: {
-    title: '"הכלב" אוסף מידע מכל המילים שקשורות אליו!',
+    question: 'אילו תכונות ופעולות שייכות לי?',
     arcs: [
-      { to: 1, label: 'תכונה: מהיר', color: '#38bdf8', pct: 46 },
-      { to: 2, label: 'פעולה: תפס', color: '#fbbf24', pct: 44 },
+      { to: 1, label: 'תכונה: מהיר (46%)', color: '#38bdf8', pct: 46 },
+      { to: 2, label: 'פעולה: תפס (44%)', color: '#fbbf24', pct: 44 },
     ],
-    explain: 'עכשיו "הכלב" הוא כבר לא סתם מילה בודדת — הוא "הכלב המהיר שתפס"!',
+    before: '"הכלב" (חיה בודדת)',
+    after: '"הכלב המהיר שתפס!" (אוסף את ההקשר שלו)',
   },
   3: {
-    title: '"כדור" אוסף מידע מכל המילים שקשורות אליו!',
+    question: 'מה הצבע שלי ומה קרה לי בסיפור?',
     arcs: [
-      { to: 4, label: 'צבע: אדום', color: '#f472b6', pct: 48 },
-      { to: 2, label: 'מה קרה לו? נתפס', color: '#34d399', pct: 42 },
+      { to: 4, label: 'צבע: אדום (48%)', color: '#f472b6', pct: 48 },
+      { to: 2, label: 'קרה לי: נתפס (42%)', color: '#34d399', pct: 42 },
     ],
-    explain: 'עכשיו "כדור" הוא לא סתם כדור — הוא "כדור אדום שנתפס"!',
+    before: '"כדור" (חפץ בודד)',
+    after: '"כדור אדום שנתפס!" (אוסף את ההקשר שלו)',
   },
 };
 
 export const Slide05Attention: React.FC = () => {
   const [beat, setBeat] = useState(0);
-  const [solIdx, setSolIdx] = useState(2); // Default on Beat 1: "תפס" (connects both actor & object!)
+  const [solIdx, setSolIdx] = useState(2); // Default on Beat 1: "תפס"
+  const [buildStep, setBuildStep] = useState<1 | 2 | 3>(3);
+  const [isAnimatingBuild, setIsAnimatingBuild] = useState(false);
+
   const [riddleIdx, setRiddleIdx] = useState(0);
   const [pickB, setPickB] = useState(false);
   const [selectedIdx, setSelectedIdx] = useState(5); // Default on Beat 2: "הוא"
@@ -238,6 +259,39 @@ export const Slide05Attention: React.FC = () => {
   const riddle = RIDDLES[riddleIdx];
   const activeOpt = pickB ? riddle.optB : riddle.optA;
   const words = [...riddle.baseWords, activeOpt.word];
+
+  // Trigger smooth 1 -> 2 -> 3 build animation when entering Beat 1 or pressing Play
+  const playBuildSequence = () => {
+    setBuildStep(1);
+    setIsAnimatingBuild(true);
+  };
+
+  useEffect(() => {
+    if (beat === 1) {
+      playBuildSequence();
+    } else {
+      setIsAnimatingBuild(false);
+    }
+  }, [beat]);
+
+  useEffect(() => {
+    if (!isAnimatingBuild) return;
+    if (buildStep === 1) {
+      const t = window.setTimeout(() => {
+        soundEngine.playPop();
+        setBuildStep(2);
+      }, 1150);
+      return () => clearTimeout(t);
+    }
+    if (buildStep === 2) {
+      const t = window.setTimeout(() => {
+        soundEngine.playPop();
+        setBuildStep(3);
+        setIsAnimatingBuild(false);
+      }, 1250);
+      return () => clearTimeout(t);
+    }
+  }, [isAnimatingBuild, buildStep]);
 
   // Presenter clicker / keyboard stepping through the 3 beats
   useEffect(() => {
@@ -281,7 +335,7 @@ export const Slide05Attention: React.FC = () => {
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
-  }, [beat, solIdx]);
+  }, [beat, solIdx, buildStep]);
 
   // Measure Beat 2 word centers
   useLayoutEffect(() => {
@@ -324,7 +378,7 @@ export const Slide05Attention: React.FC = () => {
   const activeSol = SOLUTION_LINKS[solIdx];
 
   return (
-    <div className="w-full h-full min-h-[520px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-amber-500/30 shadow-2xl px-6 md:px-10 py-3.5 relative overflow-hidden">
+    <div className="w-full h-full min-h-[520px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-amber-500/30 shadow-2xl px-6 md:px-10 py-3 relative overflow-hidden">
       {/* Top Bar: Beat Pills + Deep Dive */}
       <div className="flex flex-wrap items-center justify-between gap-2 z-10">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -408,7 +462,7 @@ export const Slide05Attention: React.FC = () => {
       </div>
 
       {/* MAIN STAGE — 3 CLEAN BEATS */}
-      <div className="flex-1 flex flex-col justify-center py-1.5 z-10">
+      <div className="flex-1 flex flex-col justify-center py-1 z-10">
         {/* BEAT 0: THE PROBLEM — Isolated words != Whole Sentence! */}
         {beat === 0 && (
           <div key="b0" className="w-full max-w-5xl mx-auto text-center space-y-4 animate-slide-up">
@@ -416,7 +470,6 @@ export const Slide05Attention: React.FC = () => {
               הבעיה: להבין כל מילה לבד ≠ להבין את כל המשפט!
             </h2>
 
-            {/* Isolated Word Bubbles Visual */}
             <div className="p-5 rounded-3xl bg-slate-950/85 border border-rose-500/35 space-y-3">
               <div className="inline-flex items-center gap-2 text-xs font-extrabold text-rose-300 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/35">
                 <Unlink className="w-3.5 h-3.5" />
@@ -424,27 +477,24 @@ export const Slide05Attention: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                {SOLUTION_WORDS.map((w) => (
+                {SOLUTION_WORDS.map((item) => (
                   <div
-                    key={w}
+                    key={item.word}
                     className="px-5 py-3 rounded-2xl bg-slate-900 border-2 border-dashed border-slate-600 text-xl md:text-2xl font-black text-slate-200 shadow-inner"
                   >
-                    {w}
+                    {item.word}
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Two Concrete Reasons Why Isolated Words Fail */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-right">
               <div className="p-4 rounded-3xl bg-slate-900/80 border border-rose-500/35 space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-extrabold text-rose-300">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>בעיה 1: מי תיאר את מי? ומי עשה למי?</span>
                 </div>
-                <div className="text-base font-black text-white">
-                  "הכלב המהיר תפס כדור אדום"
-                </div>
+                <div className="text-base font-black text-white">"הכלב המהיר תפס כדור אדום"</div>
                 <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
                   בלי לחבר בין המילים, המחשב לא יודע אם <strong className="text-amber-300">הכלב</strong> הוא אדום או <strong className="text-emerald-300">הכדור</strong> הוא מהיר — או מי תפס את מי!
                 </p>
@@ -466,27 +516,85 @@ export const Slide05Attention: React.FC = () => {
           </div>
         )}
 
-        {/* BEAT 1: THE SOLUTION — Words talk to each other & build sentence context! */}
+        {/* BEAT 1: THE SOLUTION — Question + Name-Tag + Step-by-Step Build! */}
         {beat === 1 && (
-          <div key="b1" className="w-full max-w-5xl mx-auto text-center space-y-3 animate-slide-up">
-            <div>
-              <h2 className="text-2xl md:text-3xl font-black text-white">
-                הפתרון: המילים "מדברות" זו עם זו ומחברות חצי הקשר!
+          <div key="b1" className="w-full max-w-5xl mx-auto text-center space-y-2.5 animate-slide-up">
+            {/* Compact Title + 3-Step Build Stepper + Play Button */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-xl md:text-2xl font-black text-white">
+                הפתרון: משחק "תגי השם והשאלות" (כך נבנים החצים!)
               </h2>
-              <p className="text-xs md:text-sm text-slate-300 mt-0.5">
-                לחצו על כל מילה במשפט כדי לראות אל אילו מילים היא מתחברת כדי לבנות את משמעות המשפט כולו:
-              </p>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {BUILD_STEPS.map((st) => (
+                  <button
+                    key={st.id}
+                    onClick={() => {
+                      soundEngine.playPop();
+                      setIsAnimatingBuild(false);
+                      setBuildStep(st.id);
+                    }}
+                    className={`px-2.5 py-1 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                      buildStep === st.id
+                        ? 'bg-cyan-500/25 border-cyan-300 text-white shadow'
+                        : buildStep > st.id
+                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                        : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+                <button
+                  onClick={() => {
+                    soundEngine.playPop();
+                    playBuildSequence();
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition cursor-pointer"
+                >
+                  <Play className="w-3 h-3 fill-current" />
+                  <span>{isAnimatingBuild ? 'בונה...' : 'הפעל בשלבים'}</span>
+                </button>
+              </div>
             </div>
 
+            {/* Interactive Question Banner (Appears in Steps 2 & 3) */}
+            <div
+              className={`px-4 py-2 rounded-2xl border flex items-center justify-center gap-2.5 text-xs md:text-sm font-bold transition-all duration-300 ${
+                buildStep >= 2
+                  ? 'bg-violet-950/55 border-violet-400/55 text-violet-100 opacity-100'
+                  : 'bg-slate-900/70 border-slate-700 text-slate-300 opacity-90'
+              }`}
+            >
+              {buildStep === 1 ? (
+                <>
+                  <Tag className="w-4 h-4 text-cyan-300 shrink-0" />
+                  <span>
+                    <strong>צעד 1 — תגי שם:</strong> לכל מילה יש תג שם ("מי אני?") שנבנה מתוך סט המספרים שלה משקף 4!
+                  </span>
+                </>
+              ) : (
+                <>
+                  <HelpCircle className="w-4 h-4 text-amber-300 shrink-0" />
+                  <span>
+                    <strong>צעד 2 — שלט השאלה של "{SOLUTION_WORDS[solIdx].word}":</strong>{' '}
+                    <span className="text-amber-200 font-black">"{activeSol.question}"</span>
+                    <span className="text-slate-400 mr-2 hidden sm:inline">(לחצו על כל מילה כדי להחליף שאלה!)</span>
+                  </span>
+                </>
+              )}
+            </div>
+
+            {/* Arc + Word Cards Stage */}
             <div
               ref={solStageRef}
-              className="rounded-3xl bg-slate-950/90 border border-emerald-500/35 px-6 py-4 relative"
+              className="rounded-3xl bg-slate-950/90 border border-emerald-500/35 px-5 py-3 relative"
             >
               <svg
                 width={solCenters.width}
-                height={128}
-                viewBox={`0 0 ${solCenters.width} 128`}
-                className="w-full h-32 overflow-visible pointer-events-none -mx-6"
+                height={104}
+                viewBox={`0 0 ${solCenters.width} 104`}
+                className="w-full h-[104px] overflow-visible pointer-events-none -mx-5"
               >
                 <defs>
                   <filter id="solGlow" filterUnits="userSpaceOnUse">
@@ -497,66 +605,79 @@ export const Slide05Attention: React.FC = () => {
                     </feMerge>
                   </filter>
                 </defs>
-                {activeSol.arcs.map((arc, i) => {
-                  const x1 = solCenters.xs[solIdx] ?? 400;
-                  const x2 = solCenters.xs[arc.to] ?? 200;
-                  const midX = (x1 + x2) / 2;
-                  const arcH = Math.min(104, 46 + Math.abs(x1 - x2) * 0.22);
-                  const yBase = 120;
-                  return (
-                    <g key={`${solIdx}-${arc.to}-${i}`}>
-                      <path
-                        d={`M ${x1} ${yBase} Q ${midX} ${yBase - arcH} ${x2} ${yBase - 5}`}
-                        fill="none"
-                        stroke={arc.color}
-                        strokeWidth={5.5}
-                        strokeLinecap="round"
-                        filter="url(#solGlow)"
-                      />
-                      <polygon
-                        points={`${x2},${yBase + 1} ${x2 - 7},${yBase - 11} ${x2 + 7},${yBase - 11}`}
-                        fill={arc.color}
-                      />
-                      <text
-                        x={midX}
-                        y={Math.max(16, yBase - arcH / 2 - 12)}
-                        textAnchor="middle"
-                        fill={arc.color}
-                        fontSize="14"
-                        fontWeight="900"
-                      >
-                        {arc.label}
-                      </text>
-                    </g>
-                  );
-                })}
+                {buildStep >= 2 &&
+                  activeSol.arcs.map((arc, i) => {
+                    const x1 = solCenters.xs[solIdx] ?? 400;
+                    const x2 = solCenters.xs[arc.to] ?? 200;
+                    const midX = (x1 + x2) / 2;
+                    const arcH = Math.min(88, 42 + Math.abs(x1 - x2) * 0.18);
+                    const yBase = 98;
+                    return (
+                      <g key={`${solIdx}-${arc.to}-${i}`}>
+                        <path
+                          d={`M ${x1} ${yBase} Q ${midX} ${yBase - arcH} ${x2} ${yBase - 5}`}
+                          fill="none"
+                          stroke={arc.color}
+                          strokeWidth={buildStep === 3 ? 6 : 4.5}
+                          strokeDasharray={buildStep === 2 ? '8 5' : undefined}
+                          strokeLinecap="round"
+                          filter="url(#solGlow)"
+                        />
+                        <polygon
+                          points={`${x2},${yBase + 1} ${x2 - 7},${yBase - 11} ${x2 + 7},${yBase - 11}`}
+                          fill={arc.color}
+                        />
+                        <text
+                          x={midX}
+                          y={Math.max(14, yBase - arcH / 2 - 10)}
+                          textAnchor="middle"
+                          fill={arc.color}
+                          fontSize="13"
+                          fontWeight="900"
+                        >
+                          {arc.label}
+                        </text>
+                      </g>
+                    );
+                  })}
               </svg>
 
-              <div className="grid grid-cols-5 gap-3 -mt-1">
-                {SOLUTION_WORDS.map((word, idx) => {
-                  const isSel = idx === solIdx;
-                  const hit = activeSol.arcs.find((a) => a.to === idx);
+              <div className="grid grid-cols-5 gap-2.5 -mt-1">
+                {SOLUTION_WORDS.map((item, idx) => {
+                  const isSel = buildStep >= 2 && idx === solIdx;
+                  const hit = buildStep >= 2 ? activeSol.arcs.find((a) => a.to === idx) : undefined;
                   return (
                     <button
-                      key={word}
+                      key={item.word}
                       ref={(el) => {
                         solWordRefs.current[idx] = el;
                       }}
                       onClick={() => {
                         soundEngine.playPop();
+                        setIsAnimatingBuild(false);
                         setSolIdx(idx);
+                        if (buildStep === 1) setBuildStep(2);
                       }}
-                      className={`py-3.5 px-2 rounded-2xl font-black text-xl md:text-2xl border-2 transition-all cursor-pointer flex flex-col items-center gap-1 ${
+                      className={`py-2.5 px-2 rounded-2xl font-black border-2 transition-all cursor-pointer flex flex-col items-center gap-1 ${
                         isSel
                           ? 'bg-amber-400 text-slate-950 border-amber-200 scale-105 shadow-xl'
                           : hit
-                          ? 'bg-emerald-500/25 text-white border-emerald-400 scale-105 shadow-[0_0_22px_rgba(16,185,129,0.3)]'
-                          : 'bg-slate-900/90 text-slate-300 border-slate-700 hover:border-slate-500'
+                          ? 'bg-emerald-500/25 text-white border-emerald-400 scale-105 shadow-[0_0_20px_rgba(16,185,129,0.3)]'
+                          : 'bg-slate-900/90 text-slate-200 border-slate-700 hover:border-cyan-400/60'
                       }`}
                     >
-                      <span>{word}</span>
-                      <span className={`text-[11px] font-bold ${isSel ? 'text-slate-900' : hit ? 'text-emerald-300' : 'text-slate-500'}`}>
-                        {isSel ? 'שולחת חצים' : hit ? `מחוברת (${hit.pct}%)` : 'לחצו לבדיקה'}
+                      <span className="text-lg md:text-xl">{item.word}</span>
+                      {/* Name-Tag Badge ("מי אני?") */}
+                      <span
+                        className={`text-[10px] md:text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                          isSel
+                            ? 'bg-slate-950/20 text-slate-950'
+                            : hit
+                            ? 'bg-emerald-400/25 text-emerald-200'
+                            : 'bg-cyan-500/15 text-cyan-200'
+                        }`}
+                      >
+                        תג: {item.tag}
                       </span>
                     </button>
                   );
@@ -564,14 +685,34 @@ export const Slide05Attention: React.FC = () => {
               </div>
             </div>
 
-            <div className="px-4 py-3 rounded-2xl bg-emerald-950/40 border border-emerald-400/40 flex items-center justify-between gap-3 text-right text-sm md:text-base font-bold text-emerald-100">
-              <div className="flex items-center gap-2.5">
-                <Link2 className="w-5 h-5 text-emerald-300 shrink-0" />
-                <span>{activeSol.explain}</span>
-              </div>
-              <span className="hidden lg:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-cyan-300 shrink-0">
+            {/* Step 3 Result Bar: Before -> After Updated Meaning! */}
+            <div
+              className={`px-4 py-2.5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 text-right transition-all duration-300 ${
+                buildStep === 3
+                  ? 'bg-emerald-950/50 border-emerald-400/55 shadow-lg'
+                  : 'bg-slate-900/70 border-slate-800'
+              }`}
+            >
+              {buildStep === 3 ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs md:text-sm font-bold">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 text-xs font-extrabold">
+                    צעד 3 — המשמעות מתעדכנת!
+                  </span>
+                  <span className="text-slate-400 line-through">{activeSol.before}</span>
+                  <ArrowLeft className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span className="text-white font-black text-sm md:text-base">{activeSol.after}</span>
+                </div>
+              ) : (
+                <div className="text-xs md:text-sm font-semibold text-slate-300">
+                  {buildStep === 1
+                    ? 'כל מילה מחזיקה תג שם ("מי אני?"). בצעד הבא מילה אחת מרימה שלט שאלה ובודקת למי התג מתאים!'
+                    : 'המילה בדקה את כל תגי השם ומצאה את ההתאמה הכי גבוהה! בצעד 3 היא "לוקחת" מהן מידע ומעדכנת את עצמה.'}
+                </div>
+              )}
+
+              <span className="hidden lg:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-slate-950 border border-slate-700 text-cyan-300 shrink-0">
                 <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>לחיבור החצים קוראים "קשב" (Attention)</span>
+                <span>בשפת המדענים: "קשב" (Attention)</span>
               </span>
             </div>
           </div>
@@ -580,7 +721,6 @@ export const Slide05Attention: React.FC = () => {
         {/* BEAT 2: LIVE RIDDLE — Solving "הוא" using whole-sentence context! */}
         {beat === 2 && (
           <div key="b2" className="w-full space-y-2.5 animate-slide-up">
-            {/* Riddle Tabs + One-Word Context Flipper */}
             <div className="flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-2xl bg-slate-950/85 border border-slate-800">
               <div className="flex flex-wrap items-center gap-2">
                 {RIDDLES.map((r, idx) => (
@@ -639,7 +779,6 @@ export const Slide05Attention: React.FC = () => {
               </div>
             </div>
 
-            {/* Measured SVG Arc Stage */}
             <div
               ref={stageRef}
               className="rounded-3xl bg-slate-950/85 border border-slate-800 px-5 py-3 relative"
@@ -704,7 +843,6 @@ export const Slide05Attention: React.FC = () => {
                 })}
               </svg>
 
-              {/* 8 Interactive Word Cards */}
               <div className="grid grid-cols-8 gap-2.5 -mt-1">
                 {words.map((word, idx) => {
                   const isSel = idx === selectedIdx;
@@ -741,7 +879,6 @@ export const Slide05Attention: React.FC = () => {
               </div>
             </div>
 
-            {/* Bottom Takeaway */}
             <div className="px-4 py-2.5 rounded-2xl bg-amber-950/40 border border-amber-400/40 flex items-center gap-3 text-sm md:text-base font-bold text-amber-100">
               <Eye className="w-5 h-5 text-amber-400 shrink-0" />
               <span>{activeOpt.explain}</span>
@@ -766,7 +903,7 @@ export const Slide05Attention: React.FC = () => {
 
         <div className="text-center text-xs md:text-sm font-bold text-slate-300">
           {beat === 0 && 'כדי לגלות את המספר הבא, לא מספיק להבין כל מילה לבד — חייבים להבין את כל המשפט!'}
-          {beat === 1 && 'כל מילה מתחברת למילים שקשורות אליה ← וכך נוצר ההקשר של המשפט כולו!'}
+          {beat === 1 && 'תג שם ("מי אני?") + שאלה ("את מי אני מחפש?") ← חץ ← עדכון משמעות!'}
           {beat === 2 && 'עכשיו תראו איך חיבור החצים פותר גם חידות שבהן שני הדברים במשפט הם זכר!'}
         </div>
 
@@ -778,7 +915,7 @@ export const Slide05Attention: React.FC = () => {
             }}
             className="inline-flex items-center gap-1.5 px-5 py-2 rounded-2xl bg-gradient-to-l from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-sm font-black shadow-lg transition hover:scale-105 cursor-pointer shrink-0"
           >
-            <span>{beat === 0 ? 'איך פותרים את זה?' : 'דוגמה חיה: חידת "הוא"'}</span>
+            <span>{beat === 0 ? 'איך בונים את הקשרים?' : 'דוגמה חיה: חידת "הוא"'}</span>
             <ChevronLeft className="w-4 h-4" />
           </button>
         ) : (
