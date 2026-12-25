@@ -309,7 +309,7 @@ export const Slide08Reveal: React.FC = () => {
               </button>
             </div>
 
-            <svg viewBox="0 0 600 185" className="w-full h-40">
+            <svg viewBox="0 0 600 185" className="w-full h-32">
               {/* Grid lines */}
               {[0, 0.25, 0.5, 0.75, 1].map((g) => (
                 <line

@@ -1,44 +1,132 @@
 import React, { useState } from 'react';
-import { Dices, Sparkles, Sliders } from 'lucide-react';
+import { Dices, RotateCcw, Sliders, Sparkles } from 'lucide-react';
 import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
 import { soundEngine } from '../audio/soundEngine';
 
-interface PromptExample {
-  prompt: string;
-  candidates: Array<{ word: string; logit: number; emoji: string }>;
+interface ChainStep {
+  word: string;
+  emoji: string;
+  prob: number;
+  next?: ChainStep[];
 }
 
-const EXAMPLES: PromptExample[] = [
+const CHAIN_TREE: ChainStep[] = [
   {
-    prompt: 'הלכתי לים ביום חם ואכלתי...',
-    candidates: [
-      { word: 'גלידה', logit: 4.2, emoji: '🍦' },
-      { word: 'אבטיח', logit: 3.7, emoji: '🍉' },
-      { word: 'ארטיק', logit: 3.0, emoji: '🍧' },
-      { word: 'פיצה', logit: 2.1, emoji: '🍕' },
-      { word: 'דרקון', logit: -0.5, emoji: '🐉' },
+    word: 'גלידה',
+    emoji: '🍦',
+    prob: 48,
+    next: [
+      {
+        word: 'בטעם',
+        emoji: '😋',
+        prob: 54,
+        next: [
+          { word: 'שוקולד', emoji: '🍫', prob: 49 },
+          { word: 'וניל', emoji: '🍨', prob: 31 },
+          { word: 'תות', emoji: '🍓', prob: 20 },
+        ],
+      },
+      {
+        word: 'קרה',
+        emoji: '❄️',
+        prob: 32,
+        next: [
+          { word: 'וטעימה', emoji: '✨', prob: 61 },
+          { word: 'בגביע', emoji: '🧁', prob: 39 },
+        ],
+      },
+      {
+        word: 'ענקית',
+        emoji: '🤩',
+        prob: 14,
+        next: [
+          { word: 'שנמסה', emoji: '💧', prob: 55 },
+          { word: 'עם', emoji: '➕', prob: 45 },
+        ],
+      },
     ],
   },
   {
-    prompt: 'הקבוצה הבקיעה שער בדקה ה-90 וכל האצטדיון...',
-    candidates: [
-      { word: 'קפץ', logit: 4.1, emoji: '🎉' },
-      { word: 'צעק', logit: 3.8, emoji: '📢' },
-      { word: 'חגג', logit: 3.4, emoji: '🏆' },
-      { word: 'שתק', logit: 1.5, emoji: '🤫' },
-      { word: 'נרדם', logit: -0.4, emoji: '😴' },
+    word: 'אבטיח',
+    emoji: '🍉',
+    prob: 31,
+    next: [
+      {
+        word: 'מתוק',
+        emoji: '🍯',
+        prob: 58,
+        next: [
+          { word: 'וקר', emoji: '🧊', prob: 62 },
+          { word: 'ואדום', emoji: '❤️', prob: 38 },
+        ],
+      },
+      {
+        word: 'עם',
+        emoji: '🧀',
+        prob: 42,
+        next: [
+          { word: 'גבינה', emoji: '🧀', prob: 74 },
+          { word: 'חברים', emoji: '👫', prob: 26 },
+        ],
+      },
     ],
   },
   {
-    prompt: 'פתחתי את הדלת החורקת ובתוך החדר חיכה לי...',
-    candidates: [
-      { word: 'חתול', logit: 3.8, emoji: '🐱' },
-      { word: 'רובוט', logit: 3.5, emoji: '🤖' },
-      { word: 'חבר', logit: 3.2, emoji: '👋' },
-      { word: 'מפלצת', logit: 2.8, emoji: '👾' },
-      { word: 'מקרר', logit: 0.4, emoji: '🧊' },
+    word: 'פיצה',
+    emoji: '🍕',
+    prob: 16,
+    next: [
+      {
+        word: 'חמה',
+        emoji: '🔥',
+        prob: 60,
+        next: [
+          { word: 'עם', emoji: '🫒', prob: 65 },
+          { word: 'ומשולשת', emoji: '🔺', prob: 35 },
+        ],
+      },
+      {
+        word: 'ענקית',
+        emoji: '🤩',
+        prob: 40,
+        next: [
+          { word: 'לבד', emoji: '😎', prob: 50 },
+          { word: 'עם', emoji: '👫', prob: 50 },
+        ],
+      },
     ],
   },
+  {
+    word: 'דרקון',
+    emoji: '🐉',
+    prob: 5,
+    next: [
+      {
+        word: 'שירק',
+        emoji: '🔥',
+        prob: 70,
+        next: [
+          { word: 'אש', emoji: '🔥', prob: 80 },
+          { word: 'בועות', emoji: '🫧', prob: 20 },
+        ],
+      },
+      {
+        word: 'כחול',
+        emoji: '💙',
+        prob: 30,
+        next: [
+          { word: 'מעופף', emoji: '🪽', prob: 100 },
+        ],
+      },
+    ],
+  },
+];
+
+const TEMP_CANDIDATES = [
+  { word: 'גלידה', logit: 4.2, emoji: '🍦' },
+  { word: 'אבטיח', logit: 3.7, emoji: '🍉' },
+  { word: 'פיצה', logit: 2.8, emoji: '🍕' },
+  { word: 'דרקון', logit: 0.4, emoji: '🐉' },
 ];
 
 function computeSoftmax(logits: number[], temperature: number): number[] {
@@ -49,52 +137,50 @@ function computeSoftmax(logits: number[], temperature: number): number[] {
   return exps.map((e) => e / sum);
 }
 
-const SoftmaxInteractiveLab: React.FC = () => {
+const TemperatureBridgeLab: React.FC = () => {
   const [temp, setTemp] = useState(1.0);
-  const base = EXAMPLES[0].candidates;
   const probs = computeSoftmax(
-    base.map((c) => c.logit),
+    TEMP_CANDIDATES.map((c) => c.logit),
     temp
   );
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-300">
-        המודל לא מוציא אחוזים ישירות — הוא מוציא ציון גולמי לכל מילה במילון שנקרא <strong>Logit (z)</strong>.
-        כדי להפוך אותם להסתברויות שסכומן 100%, מפעילים את פונקציית <strong>Softmax עם טמפרטורה (T)</strong>:
-      </p>
-
-      <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-violet-500/30 font-mono text-center text-cyan-300 text-sm md:text-base" dir="ltr">
-        P(word_i) = exp(z_i / T) / Σ_j exp(z_j / T)
+      <div className="p-4 rounded-2xl bg-indigo-950/50 border border-indigo-400/30 space-y-1.5">
+        <div className="text-xs font-extrabold text-indigo-300">🤔 השאלה הגדולה:</div>
+        <p className="text-sm text-white font-semibold">
+          למה אם שואלים את ChatGPT את אותה שאלה פעמיים — הוא עונה קצת אחרת בכל פעם?
+        </p>
+        <p className="text-xs text-slate-300">
+          כי הוא לא תמיד בוחר את המילה #1! הוא <strong>מגריל</strong> לפי האחוזים — ויש לו "חוגת יצירתיות" שנקראת <strong>טמפרטורה (Temperature)</strong>!
+        </p>
       </div>
 
-      {/* Temperature Slider */}
       <div className="p-4 rounded-2xl bg-slate-800/70 border border-slate-700 space-y-3">
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold text-white flex items-center gap-2">
             <Sliders className="w-4 h-4 text-cyan-300" />
-            <span>שחקו עם הטמפרטורה (T):</span>
+            <span>סובבו את חוגת הטמפרטורה וראו מה קורה לסיכוי של "דרקון 🐉":</span>
           </span>
           <span className="font-mono font-black text-lg text-amber-300">T = {temp.toFixed(2)}</span>
         </div>
         <input
           type="range"
           min={0.2}
-          max={2.2}
+          max={2.4}
           step={0.05}
           value={temp}
           onChange={(e) => setTemp(parseFloat(e.target.value))}
           className="w-full accent-cyan-400 cursor-pointer"
         />
         <div className="flex justify-between text-xs text-slate-400">
-          <span>🧊 T=0.2 (שמרני / דטרמיניסטי — תמיד בוחר את #1)</span>
-          <span>🔥 T=2.2 (יצירתי / משוגע — אפילו "דרקון" מקבל סיכוי!)</span>
+          <span>🧊 זהיר ושמרני (כמעט תמיד "גלידה")</span>
+          <span>🔥 פרוע ויצירתי (גם "דרקון" במשחק!)</span>
         </div>
       </div>
 
-      {/* Live Softmax Bars */}
-      <div className="space-y-2">
-        {base.map((c, idx) => {
+      <div className="space-y-2.5">
+        {TEMP_CANDIDATES.map((c, idx) => {
           const pct = Math.round(probs[idx] * 1000) / 10;
           return (
             <div key={c.word} className="flex items-center gap-3">
@@ -102,13 +188,14 @@ const SoftmaxInteractiveLab: React.FC = () => {
                 <span>{c.emoji}</span>
                 <span>{c.word}</span>
               </div>
-              <span className="w-16 text-xs font-mono text-slate-400" dir="ltr">
-                z={c.logit.toFixed(1)}
-              </span>
-              <div className="flex-1 h-6 rounded-lg bg-slate-800 overflow-hidden">
+              <div className="flex-1 h-7 rounded-xl bg-slate-900 overflow-hidden p-0.5 border border-slate-800">
                 <div
-                  className="h-full rounded-lg bg-gradient-to-l from-violet-500 to-cyan-400 transition-all duration-200"
-                  style={{ width: `${Math.max(1.5, pct)}%` }}
+                  className={`h-full rounded-lg transition-all duration-200 ${
+                    idx === 3
+                      ? 'bg-gradient-to-l from-rose-500 to-orange-400'
+                      : 'bg-gradient-to-l from-violet-500 to-cyan-400'
+                  }`}
+                  style={{ width: `${Math.max(2, pct)}%` }}
                 />
               </div>
               <span className="w-14 text-left font-mono font-bold text-sm text-cyan-300">
@@ -119,79 +206,64 @@ const SoftmaxInteractiveLab: React.FC = () => {
         })}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-        <div className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700 text-xs space-y-1">
-          <div className="font-bold text-violet-300">Top-K Sampling</div>
-          <p className="text-slate-300">חותכים את הרשימה ל-K המילים הכי סבירות בלבד (למשל 40 מילים מתוך 100,000) כדי למנוע בחירת שטויות.</p>
-        </div>
-        <div className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700 text-xs space-y-1">
-          <div className="font-bold text-cyan-300">Top-P (Nucleus) Sampling</div>
-          <p className="text-slate-300">לוקחים את קבוצת המילים הקטנה ביותר שסכום ההסתברויות שלהן מגיע ל-P (למשל 90%) — גמיש יותר מ-Top-K!</p>
-        </div>
+      <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+        <span>הנוסחה שהופכת ציונים לאחוזים נקראת <strong className="text-cyan-300">Softmax</strong>:</span>
+        <code className="text-amber-300 font-mono" dir="ltr">P(i) = exp(score_i / T) / Σ exp(score_j / T)</code>
       </div>
     </div>
   );
 };
 
 export const Slide02NextWord: React.FC = () => {
-  const [exIdx, setExIdx] = useState(0);
+  const [chosenPath, setChosenPath] = useState<ChainStep[]>([]);
   const [revealed, setRevealed] = useState(false);
 
-  const current = EXAMPLES[exIdx];
-  const probs = computeSoftmax(
-    current.candidates.map((c) => c.logit),
-    1.0
-  );
+  const currentOptions: ChainStep[] =
+    chosenPath.length === 0 ? CHAIN_TREE : chosenPath[chosenPath.length - 1].next ?? [];
+
+  const handlePick = (opt: ChainStep) => {
+    soundEngine.playPop();
+    setChosenPath((prev) => [...prev, opt]);
+  };
+
+  const reset = () => {
+    soundEngine.playPop();
+    setChosenPath([]);
+    setRevealed(false);
+  };
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">הרעיון הבסיסי #1</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">הסוד הראשון</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            הסוד הגדול: משחק הניחוש הכי חכם בעולם 🎲
+            משחק הניחוש: מילה אחת בכל פעם! 🎲
           </h2>
         </div>
 
         <DeepDiveDrawer
-          title="Autoregression, Softmax וטמפרטורה (Temperature)"
-          subtitle="איך מודל שפה הופך ציונים מתמטיים (Logits) לבחירת מילה אחת בכל צעד?"
+          title="איך המודל בוחר מילה? (טמפרטורה ו-Softmax)"
+          subtitle="למה בינה מלאכותית יכולה להיות פעם מדויקת ופעם יצירתית בטירוף?"
           tabs={[
             {
-              id: 'softmax',
-              label: 'מעבדת Softmax וטמפרטורה',
-              content: <SoftmaxInteractiveLab />,
+              id: 'temp',
+              label: 'מעבדת הטמפרטורה החיה',
+              content: <TemperatureBridgeLab />,
             },
             {
-              id: 'autoregression',
-              label: 'איך נוצר משפט שלם? (Autoregression)',
+              id: 'loop',
+              label: 'למה מילה אחרי מילה? (Autoregression)',
               content: (
                 <div className="space-y-4">
-                  <p className="text-slate-200">
-                    מודל שפה לא מתכנן פסקה שלמה מראש ואז מדפיס אותה. הוא פועל בלולאה <strong>אוטו-רגרסיבית (Autoregressive)</strong> — מילה אחת בכל פעם:
-                  </p>
-                  <div className="space-y-2.5 font-medium text-sm">
-                    {[
-                      { step: 1, input: 'הלכתי לים ואכלתי', pred: 'גלידה' },
-                      { step: 2, input: 'הלכתי לים ואכלתי גלידה', pred: 'בטעם' },
-                      { step: 3, input: 'הלכתי לים ואכלתי גלידה בטעם', pred: 'שוקולד' },
-                      { step: 4, input: 'הלכתי לים ואכלתי גלידה בטעם שוקולד', pred: '.' },
-                    ].map((row) => (
-                      <div key={row.step} className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/80 border border-slate-700">
-                        <span className="w-7 h-7 rounded-full bg-violet-600 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
-                          {row.step}
-                        </span>
-                        <span className="text-slate-300">{row.input}</span>
-                        <span className="text-cyan-400 font-bold">←</span>
-                        <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold">
-                          {row.pred}
-                        </span>
-                      </div>
-                    ))}
+                  <div className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/30">
+                    <p className="text-sm text-white font-semibold">
+                      מודל שפה לא "חושב" על תשובה שלמה בראש ואז מדפיס אותה — הוא תמיד מנחש רק <strong>טוקן אחד קדימה</strong>, מדביק אותו לסוף המשפט, ושואל את עצמו שוב: "אוקיי, ומה עכשיו?!"
+                    </p>
                   </div>
-                  <p className="text-xs text-slate-400">
-                    בכל צעד המודל מקבל את כל הטקסט שנוצר עד עכשיו, מריץ את כל הרשת מחדש (בעזרת זיכרון מטמון שנקרא <strong>KV-Cache</strong> כדי לא לחשב שוב את העבר), ומגריל טוקן אחד נוסף — עד שהוא בוחר טוקן עצירה מיוחד (<code className="text-amber-300">&lt;EOS&gt;</code>).
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    לשיטה הזו קוראים <strong>Autoregression</strong> (יצירה עצמית בשלבים). בגלל זה כשרואים את ChatGPT או Gemini עונים, המילים מופיעות אחת אחרי השנייה — הוא ממש ממציא את המילה הבאה בזמן אמת, עד שהוא מנחש סימן סיום מיוחד (<code className="text-amber-300">&lt;EOS&gt;</code>)!
                   </p>
                 </div>
               ),
@@ -200,95 +272,110 @@ export const Slide02NextWord: React.FC = () => {
         />
       </div>
 
-      {/* Main Intuition */}
-      <p className="text-lg md:text-xl text-slate-300 max-w-4xl">
-        איך ChatGPT כותב סיפור, קוד או תשובה למבחן? בתוך תוכו הוא עושה פעולה אחת פשוטה שוב ושוב:{' '}
-        <span className="text-amber-300 font-extrabold">מנחש מה המילה הבאה הכי הגיונית!</span>
-      </p>
-
-      {/* Classroom Mini-Game */}
-      <div className="glass-card-bright rounded-3xl p-6 md:p-8 space-y-6 border-cyan-500/30">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-2">
-            {EXAMPLES.map((_, i) => (
-              <button
+      {/* Interactive Sentence Builder */}
+      <div className="glass-card-bright rounded-3xl p-6 md:p-8 space-y-6 border-cyan-500/35 shadow-2xl">
+        {/* Live Growing Sentence */}
+        <div className="p-6 rounded-2xl bg-slate-950/90 border border-slate-700/80 text-center space-y-3">
+          <div className="text-xs font-bold text-slate-400">המשפט שהמודל בונה עכשיו — מילה אחרי מילה:</div>
+          <div className="text-2xl md:text-4xl font-black text-white flex flex-wrap items-center justify-center gap-2.5">
+            <span>הלכתי לים ביום חם ואכלתי</span>
+            {chosenPath.map((step, i) => (
+              <span
                 key={i}
-                onClick={() => {
-                  soundEngine.playPop();
-                  setExIdx(i);
-                  setRevealed(false);
-                }}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  exIdx === i
-                    ? 'bg-cyan-500 text-slate-950'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                }`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-2xl bg-gradient-to-l from-cyan-500/30 to-violet-500/30 border border-cyan-400/60 text-cyan-200 animate-slide-up"
               >
-                משפט #{i + 1}
-              </button>
+                <span>{step.word}</span>
+              </span>
             ))}
-          </div>
-
-          <button
-            onClick={() => {
-              soundEngine.playPop();
-              setRevealed((v) => !v);
-            }}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm shadow-lg cursor-pointer transition hover:scale-105"
-          >
-            <Dices className="w-4 h-4" />
-            <span>{revealed ? 'הסתר ניחושים' : 'חשוף את הניחושים של המודל!'}</span>
-          </button>
-        </div>
-
-        {/* Prompt Display */}
-        <div className="p-5 rounded-2xl bg-slate-950/90 border border-slate-700/80 text-center">
-          <div className="text-2xl md:text-4xl font-extrabold text-white tracking-wide">
-            "{current.prompt}"
+            {currentOptions.length > 0 && (
+              <span className="inline-block px-4 py-1 rounded-2xl border-2 border-dashed border-amber-400/70 text-amber-300 animate-pulse">
+                ???
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Probability Bars */}
-        {revealed ? (
-          <div className="space-y-3 animate-slide-up">
-            {current.candidates.map((c, idx) => {
-              const pct = Math.round(probs[idx] * 100);
-              return (
-                <div key={c.word} className="flex items-center gap-4">
-                  <div className="w-28 md:w-32 flex items-center gap-2 font-bold text-lg text-white">
-                    <span className="text-2xl">{c.emoji}</span>
-                    <span>{c.word}</span>
-                  </div>
-                  <div className="flex-1 h-9 rounded-xl bg-slate-900 border border-slate-800 overflow-hidden p-1">
-                    <div
-                      className={`h-full rounded-lg transition-all duration-700 flex items-center px-3 font-bold text-xs text-slate-950 ${
-                        idx === 0
-                          ? 'bg-gradient-to-l from-emerald-400 to-cyan-400'
-                          : idx === 1
-                          ? 'bg-gradient-to-l from-cyan-400 to-blue-400'
-                          : idx === 4
-                          ? 'bg-gradient-to-l from-rose-500 to-pink-500 text-white'
-                          : 'bg-gradient-to-l from-violet-400 to-indigo-400'
-                      }`}
-                      style={{ width: `${Math.max(8, pct)}%` }}
-                    >
-                      {pct >= 12 ? `${pct}%` : ''}
-                    </div>
-                  </div>
-                  <div className="w-14 text-left font-mono font-extrabold text-lg text-cyan-300">
-                    {pct}%
-                  </div>
-                </div>
-              );
-            })}
-            <p className="text-xs text-slate-400 pt-1 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              <span>המודל נותן לכל מילה בעולם אחוז סיכוי — ואז בוחר מילה אחת וממשיך לנחש את הבאה!</span>
+        {/* Reveal or Interactive Next-Word Cards */}
+        {!revealed ? (
+          <div className="py-6 text-center space-y-4">
+            <p className="text-lg text-slate-300">
+              🙋‍♂️ שאלו את הכיתה: איזו מילה הכי הגיונית עכשיו?
             </p>
+            <button
+              onClick={() => {
+                soundEngine.playPop();
+                setRevealed(true);
+              }}
+              className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-base shadow-xl cursor-pointer transition hover:scale-105"
+            >
+              <Dices className="w-5 h-5" />
+              <span>חשוף את הניחושים של המודל!</span>
+            </button>
+          </div>
+        ) : currentOptions.length > 0 ? (
+          <div className="space-y-4 animate-slide-up">
+            <div className="flex items-center justify-between text-xs text-slate-300">
+              <span className="font-bold flex items-center gap-1.5 text-cyan-300">
+                <Sparkles className="w-4 h-4" />
+                <span>לחצו על אחת המילים כדי להוסיף אותה ולראות מה המודל ינחש אחר כך!</span>
+              </span>
+              {chosenPath.length > 0 && (
+                <button
+                  onClick={reset}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>התחל מחדש</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {currentOptions.map((opt, idx) => (
+                <button
+                  key={opt.word}
+                  onClick={() => handlePick(opt)}
+                  className="group p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-cyan-400 transition-all hover:scale-[1.03] text-right space-y-2.5 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-2xl">{opt.emoji}</span>
+                    <span
+                      className={`font-mono font-black text-lg ${
+                        idx === 0 ? 'text-emerald-400' : idx === 3 ? 'text-rose-400' : 'text-cyan-300'
+                      }`}
+                    >
+                      {opt.prob}%
+                    </span>
+                  </div>
+                  <div className="text-xl font-black text-white">{opt.word}</div>
+                  <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        idx === 0
+                          ? 'bg-emerald-400'
+                          : idx === 3
+                          ? 'bg-rose-500'
+                          : 'bg-cyan-400'
+                      }`}
+                      style={{ width: `${Math.max(10, opt.prob)}%` }}
+                    />
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
-          <div className="py-8 text-center text-slate-400 text-base">
-            🙋‍♂️ שאלו את הכיתה: איזו מילה הייתם מנחשים? ואז לחצו על <strong>"חשוף את הניחושים"</strong>!
+          <div className="py-5 text-center space-y-4 animate-slide-up">
+            <div className="text-xl font-black text-emerald-300">
+              🎉 הנה משפט שלם — שנבנה רק מניחוש של מילה אחת בכל פעם!
+            </div>
+            <button
+              onClick={reset}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>בנו משפט אחר!</span>
+            </button>
           </div>
         )}
       </div>

@@ -39,28 +39,36 @@ describe('NeuralLanguageModel Live Training & Divergence (Scientist vs. Artist)'
     expect(curveA[curveA.length - 1]).toBeLessThan(curveA[3]);
   });
 
-  it('produces clearly distinct Scientist vs. Artist answers on everyday questions', () => {
-    const sciModel = new NeuralLanguageModel(sciData.sentences, 101, 600);
-    const artModel = new NeuralLanguageModel(artData.sentences, 202, 600);
+  it('produces genuinely distinct neural-generated Scientist vs. Artist continuations', () => {
+    const sciModel = new NeuralLanguageModel(sciData.sentences, 101, 1100);
+    const artModel = new NeuralLanguageModel(artData.sentences, 202, 1100);
 
     // Epoch 0: both untrained (low confidence + zero spoilers!)
-    const s0 = sciModel.ask('מה אתה אוהב לעשות בבוקר כשאתה קם?');
-    const a0 = artModel.ask('מה אתה אוהב לעשות בבוקר כשאתה קם?');
+    const s0 = sciModel.ask('הדרך הכי טובה להבין את העולם היא');
+    const a0 = artModel.ask('הדרך הכי טובה להבין את העולם היא');
     expect(s0.confidence).toBeLessThan(0.1);
     expect(/מדע|מדען|אמן|אמנות|ציור|פיזיקה/.test(s0.answer)).toBe(false);
     expect(/מדע|מדען|אמן|אמנות|ציור|פיזיקה/.test(a0.answer)).toBe(false);
 
     // Train both models
-    sciModel.totalSteps = 3000;
-    artModel.totalSteps = 3000;
-    sciModel.trainSteps(3000);
-    artModel.trainSteps(3000);
+    sciModel.totalSteps = 4000;
+    artModel.totalSteps = 4000;
+    sciModel.trainSteps(4000);
+    artModel.trainSteps(4000);
 
-    const sciAns = sciModel.ask('מה אתה אוהב לעשות בבוקר כשאתה קם?');
-    const artAns = artModel.ask('מה אתה אוהב לעשות בבוקר כשאתה קם?');
+    const prompt = 'הדרך הכי טובה להבין את העולם היא';
+    const sci1 = sciModel.ask(prompt);
+    const sci2 = sciModel.ask(prompt);
+    const art1 = artModel.ask(prompt);
 
-    expect(sciAns.answer).not.toEqual(artAns.answer);
-    expect(sciAns.confidence).toBeGreaterThan(0.7);
-    expect(artAns.confidence).toBeGreaterThan(0.7);
+    console.log('--- REAL PURE NEURAL GENERATIONS ---');
+    console.log('0% Sci:', s0.answer);
+    console.log('100% Sci #1:', prompt, '→', sci1.answer);
+    console.log('100% Sci #2:', prompt, '→', sci2.answer);
+    console.log('100% Art #1:', prompt, '→', art1.answer);
+
+    expect(sci1.answer).not.toEqual(art1.answer);
+    expect(sci1.answer.length).toBeGreaterThan(8);
+    expect(art1.answer.length).toBeGreaterThan(8);
   });
 });

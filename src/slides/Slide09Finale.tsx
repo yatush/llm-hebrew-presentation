@@ -5,18 +5,18 @@ import type { GenerationResult, QAResult } from '../ml/languageModel';
 import { soundEngine } from '../audio/soundEngine';
 
 const QA_PRESETS = [
-  'מה אתה אוהב לעשות בבוקר כשאתה קם?',
-  'איך נראה יום רגיל אצלך עם החברים?',
-  'לאן הכי כיף לטייל בחופש?',
-  'מה הדבר שהכי מעצבן או מפחיד אותך?',
-  'מה היית קונה מתנה לחבר הכי טוב?',
+  'הדרך הכי טובה להבין את העולם היא',
+  'כדי ליצור משהו חדש צריך',
+  'הדבר הכי חשוב בעבודה הוא',
+  'במהלך ההיסטוריה אנשים גילו כי',
+  'התוצאה הכי מדהימה מתקבלת כאשר',
 ];
 
 const GEN_PRESETS = [
-  'בבוקר כשהתעוררתי הלכתי',
-  'אחרי הצהריים עם החברים',
-  'בחופש הכי כיף לצאת',
-  'הדבר הכי חשוב בעולם הוא',
+  'הדרך הכי טובה להבין את העולם היא',
+  'כדי ליצור משהו חדש צריך',
+  'הדבר הכי חשוב בעבודה הוא',
+  'במהלך ההיסטוריה אנשים גילו כי',
 ];
 
 export const Slide09Finale: React.FC = () => {
@@ -103,6 +103,9 @@ export const Slide09Finale: React.FC = () => {
 
       {/* Prompt Bar + Presets + Temperature */}
       <div className="glass-card-bright rounded-3xl p-4 md:p-5 space-y-3 border-indigo-500/35">
+        <div className="text-xs text-slate-300 font-semibold">
+          בחרו התחלת משפט (או הקלידו משלכם) — שני המודלים ישלימו אותה בזמן אמת מתוך מה שלמדו!
+        </div>
         <div className="flex flex-wrap gap-2">
           {(mode === 'qa' ? QA_PRESETS : GEN_PRESETS).map((p) => (
             <button

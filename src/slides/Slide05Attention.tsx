@@ -1,281 +1,277 @@
 import React, { useState } from 'react';
-import { Eye, Sparkles } from 'lucide-react';
+import { Eye, Sparkles, ArrowLeftRight } from 'lucide-react';
 import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
 import { soundEngine } from '../audio/soundEngine';
 
-interface SentenceDemo {
-  label: string;
-  words: string[];
-  // attention[fromIdx][toIdx] = weight 0..1
-  weights: number[][];
-  explanations: Record<number, string>;
-}
-
-const SENTENCES: SentenceDemo[] = [
-  {
-    label: 'משפט #1 — למי שייכת המילה "הוא"?',
-    words: ['הילד', 'זרק', 'את', 'הכדור', 'כי', 'הוא', 'שמח'],
-    weights: [
-      [0.65, 0.2, 0.03, 0.05, 0.02, 0.03, 0.02],
-      [0.45, 0.25, 0.05, 0.2, 0.02, 0.02, 0.01],
-      [0.05, 0.25, 0.15, 0.5, 0.02, 0.02, 0.01],
-      [0.12, 0.38, 0.15, 0.28, 0.02, 0.03, 0.02],
-      [0.15, 0.25, 0.05, 0.15, 0.2, 0.1, 0.1],
-      [0.72, 0.06, 0.02, 0.05, 0.04, 0.05, 0.06], // "הוא" strongly attends to "הילד"!
-      [0.42, 0.08, 0.02, 0.04, 0.06, 0.32, 0.06],
-    ],
-    explanations: {
-      5: 'שימו לב! המילה "הוא" מסתכלת בחזרה בעוצמה (72%) על "הילד" — כי כדור לא יכול להיות שמח!',
-      3: '"הכדור" מקשיב בעיקר לפועל "זרק" כדי להבין מה עשו איתו.',
-      6: '"שמח" מתחבר גם ל"הוא" וגם ל"הילד" כדי להבין מי מרגיש ככה.',
+const QKVYouTubeBridge: React.FC = () => {
+  const [queryIdx, setQueryIdx] = useState(0);
+  const queries = [
+    {
+      q: 'חתולים מצחיקים 🐱',
+      scores: [92, 6, 2],
+      result: '92% מהסרטון של החתול שקופץ מקופסה!',
     },
-  },
-  {
-    label: 'משפט #2 — אותה מילה, משמעות שונה!',
-    words: ['המלך', 'הניח', 'את', 'הכתר', 'על', 'הראש'],
-    weights: [
-      [0.55, 0.15, 0.05, 0.18, 0.02, 0.05],
-      [0.35, 0.2, 0.08, 0.28, 0.04, 0.05],
-      [0.05, 0.2, 0.15, 0.55, 0.03, 0.02],
-      [0.48, 0.14, 0.05, 0.2, 0.03, 0.1],
-      [0.05, 0.2, 0.05, 0.25, 0.15, 0.3],
-      [0.38, 0.12, 0.02, 0.34, 0.06, 0.08],
-    ],
-    explanations: {
-      3: '"הכתר" מקשיב חזק ל"המלך" (48%) — ככה המודל מבין שזה כתר מלכות ולא כתר של שן!',
-      5: '"הראש" מתחבר ל"המלך" ול"הכתר" ומבין שזה ראש של אדם, לא ראש ממשלה או ראש השנה.',
+    {
+      q: 'איך לבשל פיצה 🍕',
+      scores: [3, 94, 3],
+      result: '94% מהסרטון של השף שמכין בצק פיצה!',
     },
-  },
-];
+    {
+      q: 'גולים מדהימים בכדורגל ⚽',
+      scores: [2, 5, 93],
+      result: '93% מהסרטון של הגול בדקה ה-90!',
+    },
+  ];
+  const keys = [
+    { k: 'כותרת סרטון #1: "חתול נופל מקופסה"', v: '🎬 וידאו חתול' },
+    { k: 'כותרת סרטון #2: "מתכון פיצה איטלקית"', v: '🎬 וידאו פיצה' },
+    { k: 'כותרת סרטון #3: "הגולים הגדולים במונדיאל"', v: '🎬 וידאו כדורגל' },
+  ];
 
-const HEATMAP_WORDS = ['הילד', 'זרק', 'כדור', 'כי', 'הוא', 'שמח'];
-const HEAD_MATRICES: Record<'grammar' | 'meaning', number[][]> = {
-  grammar: [
-    [0.7, 0.15, 0.05, 0.02, 0.05, 0.03],
-    [0.5, 0.25, 0.2, 0.02, 0.02, 0.01],
-    [0.1, 0.55, 0.25, 0.03, 0.04, 0.03],
-    [0.1, 0.2, 0.1, 0.35, 0.15, 0.1],
-    [0.78, 0.05, 0.04, 0.05, 0.05, 0.03],
-    [0.35, 0.05, 0.02, 0.08, 0.42, 0.08],
-  ],
-  meaning: [
-    [0.45, 0.15, 0.15, 0.02, 0.08, 0.15],
-    [0.25, 0.2, 0.45, 0.02, 0.04, 0.04],
-    [0.2, 0.45, 0.25, 0.02, 0.03, 0.05],
-    [0.15, 0.15, 0.1, 0.15, 0.15, 0.3],
-    [0.45, 0.08, 0.05, 0.05, 0.1, 0.27],
-    [0.52, 0.12, 0.08, 0.04, 0.14, 0.1],
-  ],
-};
-
-const AttentionHeatmapDeepDive: React.FC = () => {
-  const [head, setHead] = useState<'grammar' | 'meaning'>('grammar');
-  const mat = HEAD_MATRICES[head];
+  const cur = queries[queryIdx];
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-300">
-        בטרנספורמר אמיתי אין רק "ראש קשב" אחד — יש <strong>Multi-Head Attention</strong> (למשל 32 או 96 ראשים במקביל!).
-        כל ראש לומד להתמקד בסוג קשר אחר: ראש אחד עוקב אחרי <strong>כינויי גוף ודקדוק</strong>, וראש אחר עוקב אחרי <strong>משמעות ורגש</strong>!
-      </p>
-
-      <div className="flex gap-2">
-        <button
-          onClick={() => setHead('grammar')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-            head === 'grammar' ? 'bg-violet-600 text-white' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          ראש #1: דקדוק וכינויים ("הוא ← הילד")
-        </button>
-        <button
-          onClick={() => setHead('meaning')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-            head === 'meaning' ? 'bg-cyan-600 text-white' : 'bg-slate-800 text-slate-300'
-          }`}
-        >
-          ראש #2: משמעות ופעולה ("זרק ↔ כדור")
-        </button>
+      <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-400/35 space-y-1">
+        <div className="text-xs font-extrabold text-amber-300">💡 תחשבו על זה כמו חיפוש ביוטיוב!</div>
+        <p className="text-sm text-white">
+          איך המילה <strong>"הוא"</strong> מוצאת למי היא שייכת? בדיוק כמו שאתם מחפשים סרטון ביוטיוב — בעזרת 3 דברים:
+          <strong className="text-violet-300"> חיפוש (Query)</strong>,{' '}
+          <strong className="text-cyan-300">כותרת (Key)</strong>, ו<strong className="text-emerald-300">תוכן (Value)</strong>!
+        </p>
       </div>
 
-      <div className="overflow-x-auto p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
-        <table className="w-full text-center border-collapse">
-          <thead>
-            <tr>
-              <th className="p-2 text-xs text-slate-400">Query ↓ / Key →</th>
-              {HEATMAP_WORDS.map((w) => (
-                <th key={w} className="p-2 text-xs font-bold text-cyan-300">{w}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {HEATMAP_WORDS.map((rowWord, r) => (
-              <tr key={rowWord}>
-                <td className="p-2 text-xs font-bold text-violet-300 text-right">{rowWord}</td>
-                {mat[r].map((val, c) => (
-                  <td key={c} className="p-1">
-                    <div
-                      className="rounded-lg py-2 font-mono text-xs font-bold transition-all"
-                      style={{
-                        backgroundColor:
-                          head === 'grammar'
-                            ? `rgba(139, 92, 246, ${0.1 + val * 0.9})`
-                            : `rgba(6, 182, 212, ${0.1 + val * 0.9})`,
-                        color: val > 0.35 ? '#ffffff' : '#cbd5e1',
-                      }}
-                    >
-                      {Math.round(val * 100)}%
-                    </div>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="flex flex-wrap gap-2">
+        {queries.map((item, idx) => (
+          <button
+            key={item.q}
+            onClick={() => {
+              soundEngine.playPop();
+              setQueryIdx(idx);
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+              queryIdx === idx
+                ? 'bg-violet-600 border-violet-300 text-white shadow'
+                : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            🔍 Query: {item.q}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-2.5 p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
+        {keys.map((item, i) => (
+          <div key={item.k} className="flex items-center gap-3">
+            <div className="flex-1 text-xs md:text-sm font-semibold text-cyan-200">{item.k}</div>
+            <div className="w-28 h-5 rounded-lg bg-slate-800 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-l from-violet-500 to-cyan-400 transition-all duration-500"
+                style={{ width: `${cur.scores[i]}%` }}
+              />
+            </div>
+            <span className="w-10 text-left font-mono text-xs font-bold text-amber-300">{cur.scores[i]}%</span>
+            <span className="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 hidden sm:inline">
+              {item.v}
+            </span>
+          </div>
+        ))}
+        <div className="pt-2 border-t border-slate-800 text-xs text-emerald-300 font-bold">
+          ✨ תוצאת ה-Attention: {cur.result}
+        </div>
+      </div>
+
+      <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <span>וזו בדיוק הנוסחה המפורסמת מהמאמר שהמציא את ה-Transformer:</span>
+        <code className="font-mono text-amber-300 font-bold" dir="ltr">
+          Attention(Q, K, V) = softmax( (Q · Kᵀ) / √d_k ) · V
+        </code>
       </div>
     </div>
   );
 };
 
 export const Slide05Attention: React.FC = () => {
-  const [sentIdx, setSentIdx] = useState(0);
-  const [activeIdx, setActiveIdx] = useState(5);
+  // THE WOW MOMENT: Changing ONE word at the end swings the attention beam from "הילד" to "התפוח"!
+  const [ending, setEnding] = useState<'hungry' | 'tasty'>('hungry');
+  const [selectedIdx, setSelectedIdx] = useState(5); // Default: "הוא"
 
-  const sent = SENTENCES[sentIdx];
-  const weights = sent.weights[activeIdx] ?? sent.weights[0];
+  const words = ['הילד', 'אכל', 'את', 'התפוח', 'כי', 'הוא', 'היה', ending === 'hungry' ? 'רעב' : 'טעים'];
+
+  // Attention weights when looking from each word
+  const getWeights = (fromIdx: number): number[] => {
+    if (fromIdx === 5) {
+      // "הוא" — dramatically swings between "הילד" (0) and "התפוח" (3)!
+      return ending === 'hungry'
+        ? [0.76, 0.06, 0.02, 0.05, 0.02, 0.02, 0.02, 0.05]
+        : [0.05, 0.05, 0.02, 0.78, 0.02, 0.02, 0.02, 0.04];
+    }
+    if (fromIdx === 7) {
+      return ending === 'hungry'
+        ? [0.58, 0.08, 0.02, 0.04, 0.04, 0.2, 0.02, 0.02]
+        : [0.04, 0.08, 0.02, 0.62, 0.04, 0.16, 0.02, 0.02];
+    }
+    if (fromIdx === 3) {
+      return [0.12, 0.42, 0.15, 0.12, 0.02, 0.08, 0.02, 0.07];
+    }
+    return [0.22, 0.2, 0.08, 0.22, 0.05, 0.12, 0.04, 0.07];
+  };
+
+  const weights = getWeights(selectedIdx);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">שלב 3 — הקסם האמיתי!</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">שלב 3 — הקסם האמיתי</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            קשב (Self-Attention): למי כל מילה מקשיבה? 👀
+            קשב (Attention): למי המילה מקשיבה? 👀
           </h2>
         </div>
 
         <DeepDiveDrawer
-          title="Q, K, V — הנוסחה ששינתה את העולם (Self-Attention)"
-          subtitle="איך כל מילה שואלת את שאר המילים במשפט: 'מי רלוונטי אליי?'"
+          title="איך Attention עובד מאחורי הקלעים? (Q, K, V)"
+          subtitle="מהקליק ביוטיוב ועד לנוסחה ששינתה את עולם הבינה המלאכותית"
           tabs={[
             {
-              id: 'qkv',
-              label: 'מה זה Q, K, V והנוסחה?',
-              content: (
-                <div className="space-y-4">
-                  <p className="text-sm text-slate-300">
-                    לכל מילה במשפט המודל מייצר 3 וקטורים שונים (באמצעות הכפלה במטריצות משקולות שנלמדו באימון):
-                  </p>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div className="p-4 rounded-2xl bg-violet-950/50 border border-violet-500/35">
-                      <div className="font-mono font-black text-violet-300 text-lg">Q — Query (שאילתה)</div>
-                      <p className="text-xs text-slate-300 mt-1.5">"מה אני מחפשת?" — למשל המילה "הוא" מחפשת שם עצם בזכר יחיד שיכול להרגיש שמח.</p>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-cyan-950/50 border border-cyan-500/35">
-                      <div className="font-mono font-black text-cyan-300 text-lg">K — Key (מפתח / תגית)</div>
-                      <p className="text-xs text-slate-300 mt-1.5">"מה אני מציעה?" — המילה "הילד" מכריזה: "אני דמות אנושית, זכר, יחיד!"</p>
-                    </div>
-                    <div className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/35">
-                      <div className="font-mono font-black text-amber-300 text-lg">V — Value (ערך / תוכן)</div>
-                      <p className="text-xs text-slate-300 mt-1.5">"המידע שאני מעבירה" — כש-Q ו-K מתאימים (מכפלה סקלרית גבוהה), מעבירים משקל גבוה מה-V של "הילד" אל "הוא"!</p>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-slate-950/90 border border-amber-500/35 text-center space-y-2">
-                    <div className="font-mono text-base md:text-lg font-bold text-amber-300" dir="ltr">
-                      Attention(Q, K, V) = softmax( (Q · Kᵀ) / √d_k ) · V
-                    </div>
-                    <p className="text-xs text-slate-400">
-                      למה מחלקים ב-<strong>√d_k</strong>? כי כשממדי הוקטור גדולים (למשל d_k = 64 או 128), המכפלה הסקלרית גדלה מדי ו-Softmax הופכת לחדה מדי (0 או 1) והגרדיאנטים נעלמים!
-                    </p>
-                  </div>
-                </div>
-              ),
+              id: 'youtube',
+              label: 'הסוד של Q, K, V (כמו יוטיוב!)',
+              content: <QKVYouTubeBridge />,
             },
             {
-              id: 'heatmap',
-              label: 'מטריצת קשב ו-Multi-Head',
-              content: <AttentionHeatmapDeepDive />,
+              id: 'multihead',
+              label: 'למה צריך 32 "ראשי קשב" במקביל?',
+              content: (
+                <div className="space-y-4">
+                  <p className="text-sm text-slate-200 leading-relaxed">
+                    תדמיינו שכיתה שלמה קוראת את אותו משפט, וכל תלמיד מחפש משהו אחר:
+                  </p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                    <div className="p-4 rounded-2xl bg-violet-950/50 border border-violet-500/35 space-y-1">
+                      <div className="font-bold text-violet-300 text-sm">ראש קשב #1: בלש כינויים</div>
+                      <p className="text-slate-300">בודק למי שייכות מילים כמו "הוא", "היא", "שלהם".</p>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-cyan-950/50 border border-cyan-500/35 space-y-1">
+                      <div className="font-bold text-cyan-300 text-sm">ראש קשב #2: בלש פעולות</div>
+                      <p className="text-slate-300">מחבר בין מי עשה את הפעולה (הילד) למה שנעשה (אכל תפוח).</p>
+                    </div>
+                    <div className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/35 space-y-1">
+                      <div className="font-bold text-amber-300 text-sm">ראש קשב #3: בלש אווירה</div>
+                      <p className="text-slate-300">מזהה אם המשפט מצחיק, רציני, מדעי או דמיוני!</p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    לזה קוראים <strong>Multi-Head Self-Attention</strong> — במקום זווית מבט אחת, למודל יש עשרות "זוגות עיניים" שמבינים את המשפט במקביל!
+                  </p>
+                </div>
+              ),
             },
           ]}
         />
       </div>
 
-      <p className="text-lg text-slate-300 max-w-4xl">
-        מילים משנות משמעות לפי ההקשר! מנגנון ה-<strong className="text-amber-300">Attention</strong> מאפשר לכל מילה "להסתכל" על שאר המילים במשפט ולחבר את החוטים.
-        <strong> לחצו על כל מילה</strong> כדי לראות למי היא מקשיבה!
-      </p>
-
-      {/* Interactive Attention Arcs */}
-      <div className="glass-card-bright rounded-3xl p-6 space-y-5 border-amber-500/30">
-        <div className="flex flex-wrap gap-2">
-          {SENTENCES.map((s, idx) => (
+      {/* Main Interactive Centerpiece */}
+      <div className="glass-card-bright rounded-3xl p-6 md:p-7 space-y-5 border-amber-500/35 shadow-2xl">
+        {/* The Magic One-Word Toggle */}
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-950/80 border border-amber-400/30">
+          <div className="flex items-center gap-2 text-sm md:text-base font-bold text-white">
+            <ArrowLeftRight className="w-5 h-5 text-amber-400 shrink-0" />
+            <span>שנו רק את המילה האחרונה וראו לאן קרן האור קופצת!</span>
+          </div>
+          <div className="flex gap-2">
             <button
-              key={s.label}
               onClick={() => {
                 soundEngine.playPop();
-                setSentIdx(idx);
-                setActiveIdx(idx === 0 ? 5 : 3);
+                setEnding('hungry');
+                setSelectedIdx(5);
               }}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                sentIdx === idx ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              className={`px-5 py-2.5 rounded-xl text-sm font-black transition-all cursor-pointer ${
+                ending === 'hungry'
+                  ? 'bg-amber-500 text-slate-950 shadow-lg scale-105'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
               }`}
             >
-              {s.label}
+              "...כי הוא היה רעב 🍽️"
             </button>
-          ))}
+            <button
+              onClick={() => {
+                soundEngine.playPop();
+                setEnding('tasty');
+                setSelectedIdx(5);
+              }}
+              className={`px-5 py-2.5 rounded-xl text-sm font-black transition-all cursor-pointer ${
+                ending === 'tasty'
+                  ? 'bg-emerald-400 text-slate-950 shadow-lg scale-105'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              "...כי הוא היה טעים 🍎"
+            </button>
+          </div>
         </div>
 
-        {/* SVG Arc Visualizer */}
+        {/* SVG Attention Arcs */}
         <div className="w-full overflow-x-auto">
-          <svg viewBox="0 0 700 185" className="w-full min-w-[540px] h-44">
-            {sent.words.map((_, toIdx) => {
+          <svg viewBox="0 0 800 175" className="w-full min-w-[600px] h-40">
+            <defs>
+              <filter id="glowArc">
+                <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                <feMerge>
+                  <feMergeNode in="coloredBlur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            {words.map((_, toIdx) => {
               const w = weights[toIdx] ?? 0;
-              if (toIdx === activeIdx || w < 0.04) return null;
-              // RTL positioning matching flex-1 buttons evenly across 700px width
-              const n = sent.words.length;
-              const x1 = 700 - ((activeIdx + 0.5) * 700) / n;
-              const x2 = 700 - ((toIdx + 0.5) * 700) / n;
+              if (toIdx === selectedIdx || w < 0.04) return null;
+              const n = words.length;
+              const x1 = 800 - ((selectedIdx + 0.5) * 800) / n;
+              const x2 = 800 - ((toIdx + 0.5) * 800) / n;
               const midX = (x1 + x2) / 2;
               const arcHeight = Math.min(145, 42 + Math.abs(x1 - x2) * 0.28);
               const yBase = 165;
+              const isStrong = w > 0.35;
               return (
                 <path
                   key={toIdx}
                   d={`M ${x1} ${yBase} Q ${midX} ${yBase - arcHeight} ${x2} ${yBase}`}
                   fill="none"
-                  stroke={w > 0.35 ? '#fbbf24' : '#38bdf8'}
-                  strokeWidth={Math.max(1.5, w * 9)}
-                  opacity={Math.max(0.22, w)}
+                  stroke={isStrong ? (ending === 'hungry' ? '#fbbf24' : '#34d399') : '#38bdf8'}
+                  strokeWidth={Math.max(1.5, w * 11)}
+                  opacity={Math.max(0.2, w)}
                   strokeLinecap="round"
+                  filter={isStrong ? 'url(#glowArc)' : undefined}
+                  className="transition-all duration-500"
                 />
               );
             })}
           </svg>
 
-          {/* Word Buttons aligned with SVG */}
-          <div className="flex items-center justify-between gap-2 px-4 -mt-6">
-            {sent.words.map((word, idx) => {
-              const isAct = idx === activeIdx;
+          {/* Word Buttons */}
+          <div className="grid grid-cols-8 gap-2 -mt-3">
+            {words.map((word, idx) => {
+              const isSel = idx === selectedIdx;
               const w = weights[idx] ?? 0;
+              const isTarget = !isSel && w > 0.35;
               return (
                 <button
                   key={`${word}-${idx}`}
                   onClick={() => {
                     soundEngine.playPop();
-                    setActiveIdx(idx);
+                    setSelectedIdx(idx);
                   }}
-                  className={`flex-1 py-3 px-2 rounded-2xl font-extrabold text-base md:text-xl border transition-all cursor-pointer flex flex-col items-center gap-1 ${
-                    isAct
-                      ? 'bg-amber-500 text-slate-950 border-amber-300 scale-105 shadow-lg shadow-amber-900/50'
-                      : w > 0.3
-                      ? 'bg-cyan-500/25 text-white border-cyan-400/60'
+                  className={`py-3 px-1.5 rounded-2xl font-extrabold text-sm md:text-lg border transition-all cursor-pointer flex flex-col items-center gap-1 ${
+                    isSel
+                      ? 'bg-amber-500 text-slate-950 border-amber-200 scale-105 shadow-xl'
+                      : isTarget
+                      ? 'bg-emerald-500/30 text-white border-emerald-400 scale-105 shadow-lg'
                       : 'bg-slate-900/90 text-slate-200 border-slate-700 hover:border-slate-500'
                   }`}
                 >
                   <span>{word}</span>
-                  <span className={`text-[11px] font-mono ${isAct ? 'text-slate-900' : 'text-cyan-300'}`}>
-                    {isAct ? 'נבחרה' : `${Math.round(w * 100)}%`}
+                  <span className={`text-[11px] font-mono ${isSel ? 'text-slate-900 font-black' : 'text-cyan-300'}`}>
+                    {isSel ? 'שואלת' : `${Math.round(w * 100)}%`}
                   </span>
                 </button>
               );
@@ -283,18 +279,15 @@ export const Slide05Attention: React.FC = () => {
           </div>
         </div>
 
-        {/* Dynamic Insight */}
-        <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center gap-3 text-sm md:text-base text-amber-100">
+        {/* Crisp 1-line takeaway */}
+        <div className="p-4 rounded-2xl bg-slate-950/85 border border-slate-800 flex items-center gap-3 text-base font-bold text-amber-100">
           <Eye className="w-5 h-5 text-amber-400 shrink-0" />
           <span>
-            {sent.explanations[activeIdx] ??
-              `המילה "${sent.words[activeIdx]}" שואבת הקשר מכל שאר המילים לפי עוצמת הקווים (האחוזים).`}
+            {ending === 'hungry'
+              ? 'כי כתוב "רעב" ← המילה "הוא" נועלת 76% מהקשב שלה על "הילד"!'
+              : 'כי כתוב "טעים" ← המילה "הוא" מזיזה מיד 78% מהקשב שלה אל "התפוח"!'}
           </span>
-        </div>
-
-        <div className="text-xs text-slate-400 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
-          <span>לחצו על "רוצים להעמיק? 🔬" למעלה כדי לראות את הנוסחה האמיתית של Q, K, V ואת מטריצת הקשב!</span>
+          <Sparkles className="w-4 h-4 text-cyan-400 mr-auto shrink-0" />
         </div>
       </div>
     </div>

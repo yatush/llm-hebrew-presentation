@@ -55,7 +55,7 @@ self.onmessage = (event: MessageEvent<IncomingMessage>) => {
     workerSeed = msg.seed;
     targetProgress = 0;
     isTrainingLoopRunning = false;
-    model = new NeuralLanguageModel(msg.dataset.sentences, workerSeed, 850);
+    model = new NeuralLanguageModel(msg.dataset.sentences, workerSeed, 1400);
     self.postMessage({
       type: 'READY',
       stats: model.getStats(),

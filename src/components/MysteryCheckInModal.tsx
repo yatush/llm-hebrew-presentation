@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Eye, Send, Sparkles, X, HelpCircle, History } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Eye, Send, Sparkles, X, HelpCircle, History, RefreshCw } from 'lucide-react';
 import { useTraining } from '../context/TrainingContext';
 import type { QAResult } from '../ml/languageModel';
 import { soundEngine } from '../audio/soundEngine';
@@ -11,12 +11,39 @@ interface MysteryCheckInModalProps {
 }
 
 const MYSTERY_QUESTIONS = [
-  'מה אתה אוהב לעשות בבוקר כשאתה קם?',
-  'איך נראה יום רגיל אצלך עם החברים?',
-  'לאן הכי כיף לטייל בחופש?',
-  'מה הדבר שהכי מעצבן או מפחיד אותך?',
-  'מה היית קונה מתנה לחבר הכי טוב?',
+  'הדרך הכי טובה להבין את העולם היא',
+  'כדי ליצור משהו חדש צריך',
+  'הדבר הכי חשוב בעבודה שלי הוא',
+  'במהלך ההיסטוריה אנשים גילו כי',
+  'התוצאה הכי מדהימה מתקבלת כאשר',
 ];
+
+/**
+ * Smooth word-by-word typing reveal so answers feel genuinely alive!
+ */
+function useWordStream(fullText: string | null, triggerKey: number) {
+  const [displayed, setDisplayed] = useState('');
+
+  useEffect(() => {
+    if (!fullText) {
+      setDisplayed('');
+      return;
+    }
+    const words = fullText.split(' ');
+    let idx = 0;
+    setDisplayed('');
+    const timer = window.setInterval(() => {
+      idx++;
+      setDisplayed(words.slice(0, idx).join(' '));
+      if (idx >= words.length) {
+        clearInterval(timer);
+      }
+    }, 38);
+    return () => clearInterval(timer);
+  }, [fullText, triggerKey]);
+
+  return displayed;
+}
 
 export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
   open,
@@ -28,7 +55,17 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [resultA, setResultA] = useState<QAResult | null>(null);
   const [resultB, setResultB] = useState<QAResult | null>(null);
+  const [askNonce, setAskNonce] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
+
+  // Clear stale answers whenever we move to a different slide!
+  useEffect(() => {
+    setResultA(null);
+    setResultB(null);
+  }, [slideIndex]);
+
+  const streamedA = useWordStream(resultA?.answer ?? null, askNonce);
+  const streamedB = useWordStream(resultB?.answer ?? null, askNonce);
 
   if (!open) return null;
 
@@ -43,6 +80,7 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
       const { A, B } = await askBoth(q, 0.75, slideIndex);
       setResultA(A);
       setResultB(B);
+      setAskNonce((n) => n + 1);
     } finally {
       setLoading(false);
     }
@@ -50,9 +88,9 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
 
   const getSpeechLabel = (pct: number) => {
     if (pct < 8) return '🤷 לא יודעים לדבר בכלל...';
-    if (pct < 35) return '🗣️ מתחילים למלמל מילים בעברית...';
-    if (pct < 65) return '🔍 מתחילים לפלוט רמזים מוזרים!';
-    if (pct < 88) return '⚡ מדברים כמעט שוטף — מאיפה הם?!';
+    if (pct < 24) return '🗣️ מתחילים למלמל מילים בעברית...';
+    if (pct < 55) return '🔍 מתחילים לפלוט רמזים מעניינים!';
+    if (pct < 85) return '⚡ מדברים כמעט שוטף — במה הם עובדים?!';
     return '🔥 רמזים ברורים לגמרי! כבר ניחשתם?';
   };
 
@@ -62,7 +100,7 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-3xl bg-slate-900 border border-indigo-500/40 shadow-2xl shadow-indigo-950/70 overflow-hidden animate-slide-up"
+        className="w-full max-w-5xl max-h-[90vh] flex flex-col rounded-3xl bg-slate-900/95 border border-indigo-500/45 shadow-2xl shadow-indigo-950/80 overflow-hidden animate-slide-up"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top bar */}
@@ -134,7 +172,7 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
                 type="text"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="שאלו את שני האורחים כל שאלה בעברית..."
+                placeholder="שאלו את שני האורחים כל שאלה יומיומית בעברית..."
                 className="flex-1 px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-indigo-400 focus:outline-none text-white text-base"
               />
               <button
@@ -142,13 +180,13 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
                 disabled={!ready || loading}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-l from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 disabled:opacity-50 text-white font-bold shadow-lg cursor-pointer"
               >
-                <Send className="w-4 h-4" />
-                <span>{loading ? 'שואל...' : 'שאל את שניהם!'}</span>
+                {resultA ? <RefreshCw className="w-4 h-4" /> : <Send className="w-4 h-4" />}
+                <span>{loading ? 'שואל...' : resultA ? 'שאל שוב (תשובה חדשה)' : 'שאל את שניהם!'}</span>
               </button>
             </form>
           </div>
 
-          {/* Mystery speech clarity bar (NO mention of AI or loss yet!) */}
+          {/* Mystery speech clarity bar */}
           <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-950/70 border border-slate-800">
             <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="text-xs font-semibold text-slate-300 shrink-0">רמת השליטה בעברית כרגע:</span>
@@ -164,11 +202,11 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
           {/* Side-by-Side Anonymous Guests */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Guest A */}
-            <div className="rounded-2xl p-5 bg-gradient-to-br from-violet-950/60 to-slate-900 border border-violet-500/40 flex flex-col justify-between min-h-[190px]">
+            <div className="rounded-2xl p-5 bg-gradient-to-br from-violet-950/60 to-slate-900 border border-violet-500/40 flex flex-col justify-between min-h-[195px]">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-full bg-violet-500/25 border border-violet-400/50 flex items-center justify-center text-xl">
-                    🟣
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-600 border border-violet-300 flex items-center justify-center text-base font-black text-white shadow">
+                    א׳
                   </div>
                   <div>
                     <h4 className="font-extrabold text-lg text-violet-200">אורח א׳ (מסתורי)</h4>
@@ -181,22 +219,22 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
               <div className="flex-1 flex items-center">
                 {resultA ? (
                   <p className="text-lg md:text-xl font-medium text-white leading-relaxed">
-                    "{resultA.answer}"
+                    "{streamedA}"
                   </p>
                 ) : (
                   <p className="text-slate-400 text-sm">
-                    לחצו על אחת השאלות למעלה כדי לשמוע איך אורח א׳ עונה כרגע...
+                    לחצו על אחת השאלות למעלה (או הקלידו שאלה משלכם) כדי לשמוע איך אורח א׳ עונה כרגע...
                   </p>
                 )}
               </div>
             </div>
 
             {/* Guest B */}
-            <div className="rounded-2xl p-5 bg-gradient-to-br from-cyan-950/60 to-slate-900 border border-cyan-500/40 flex flex-col justify-between min-h-[190px]">
+            <div className="rounded-2xl p-5 bg-gradient-to-br from-cyan-950/60 to-slate-900 border border-cyan-500/40 flex flex-col justify-between min-h-[195px]">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-full bg-cyan-500/25 border border-cyan-400/50 flex items-center justify-center text-xl">
-                    🔵
+                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 border border-cyan-300 flex items-center justify-center text-base font-black text-white shadow">
+                    ב׳
                   </div>
                   <div>
                     <h4 className="font-extrabold text-lg text-cyan-200">אורח ב׳ (מסתורי)</h4>
@@ -209,11 +247,11 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
               <div className="flex-1 flex items-center">
                 {resultB ? (
                   <p className="text-lg md:text-xl font-medium text-white leading-relaxed">
-                    "{resultB.answer}"
+                    "{streamedB}"
                   </p>
                 ) : (
                   <p className="text-slate-400 text-sm">
-                    לחצו על אחת השאלות למעלה כדי לשמוע איך אורח ב׳ עונה כרגע...
+                    לחצו על אחת השאלות למעלה (או הקלידו שאלה משלכם) כדי לשמוע איך אורח ב׳ עונה כרגע...
                   </p>
                 )}
               </div>
@@ -232,8 +270,8 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
                       <span className="font-mono text-cyan-300">{item.progressPercent}%</span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pt-1">
-                      <div className="text-violet-200">🟣 {item.answerA.answer}</div>
-                      <div className="text-cyan-200">🔵 {item.answerB.answer}</div>
+                      <div className="text-violet-200">א׳: {item.answerA.answer}</div>
+                      <div className="text-cyan-200">ב׳: {item.answerB.answer}</div>
                     </div>
                   </div>
                 ))}

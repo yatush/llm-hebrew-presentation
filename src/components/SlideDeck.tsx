@@ -8,10 +8,12 @@ import {
   Music,
   VolumeX,
   BookOpen,
+  RotateCcw,
 } from 'lucide-react';
 import { useTraining } from '../context/TrainingContext';
 import { soundEngine } from '../audio/soundEngine';
 import { MysteryCheckInModal } from './MysteryCheckInModal';
+import { NeuralBackdrop } from './NeuralBackdrop';
 
 export interface SlideMeta {
   id: string;
@@ -34,7 +36,7 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
   const [mysteryOpen, setMysteryOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const { trainToSlideMilestone, isTrainingA, isTrainingB, statsA, statsB } = useTraining();
+  const { trainToSlideMilestone, resetAllToZero, isTrainingA, isTrainingB, statsA, statsB } = useTraining();
 
   const slide = slides[current];
   const isTrainingNow = isTrainingA || isTrainingB;
@@ -111,10 +113,13 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
 
   return (
     <div className="relative w-screen h-screen flex flex-col bg-slate-950 bg-grid-pattern text-slate-100 overflow-hidden select-none">
+      {/* Living animated neural particle world */}
+      <NeuralBackdrop mood={slide.mood} />
+
       {/* Ambient background radial glows */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-32 -right-32 w-[500px] h-[500px] rounded-full bg-violet-600/15 blur-[120px]" />
-        <div className="absolute -bottom-32 -left-32 w-[520px] h-[520px] rounded-full bg-cyan-500/15 blur-[120px]" />
+      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+        <div className="absolute -top-32 -right-32 w-[540px] h-[540px] rounded-full bg-violet-600/18 blur-[130px] transition-colors duration-1000" />
+        <div className="absolute -bottom-32 -left-32 w-[540px] h-[540px] rounded-full bg-cyan-500/18 blur-[130px] transition-colors duration-1000" />
       </div>
 
       {/* Top Slim Bar */}
@@ -127,6 +132,20 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* Restart Presentation from 0% */}
+          <button
+            onClick={() => {
+              soundEngine.playPop();
+              resetAllToZero();
+              setCurrent(0);
+            }}
+            title="התחל את המצגת והתעלומה מחדש מ-0%"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">התחל מחדש</span>
+          </button>
+
           {/* Music Toggle */}
           <button
             onClick={handleToggleMusic}

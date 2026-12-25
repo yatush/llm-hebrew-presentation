@@ -38,6 +38,7 @@ interface TrainingContextValue {
   trainToSlideMilestone: (slideIndex: number) => void;
   trainToFull: () => void;
   retrainFromScratch: () => void;
+  resetAllToZero: () => void;
   uploadCustomDataset: (slot: 'A' | 'B', name: string, rawText: string) => void;
   askBoth: (question: string, temperature?: number, recordSlideIndex?: number) => Promise<{ A: QAResult; B: QAResult }>;
   generateBoth: (prompt: string, maxTokens?: number, temperature?: number) => Promise<{ A: GenerationResult; B: GenerationResult }>;
@@ -198,6 +199,17 @@ export const TrainingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }, 150);
   }, [datasetA, datasetB]);
 
+  const resetAllToZero = useCallback(() => {
+    if (!datasetA || !datasetB) return;
+    readyCountRef.current = 0;
+    currentSlideRef.current = 0;
+    setIsRevealed(false);
+    setLossHistory([]);
+    setCheckInHistory([]);
+    workerARef.current?.postMessage({ type: 'RESET', dataset: datasetA, seed: 101 });
+    workerBRef.current?.postMessage({ type: 'RESET', dataset: datasetB, seed: 202 });
+  }, [datasetA, datasetB]);
+
   const uploadCustomDataset = useCallback((slot: 'A' | 'B', name: string, rawText: string) => {
     const sentences = rawText
       .split(/(?<=[.!?])\s+|\n+/)
@@ -300,6 +312,7 @@ export const TrainingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         trainToSlideMilestone,
         trainToFull,
         retrainFromScratch,
+        resetAllToZero,
         uploadCustomDataset,
         askBoth,
         generateBoth,
