@@ -1,149 +1,208 @@
 import React, { useState } from 'react';
-import { Map, ArrowLeft, Sparkles, Compass } from 'lucide-react';
+import { ArrowDown, ArrowLeft, Sparkles, Target, Wrench, GraduationCap } from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
 
-const PIPELINE_STEPS = [
-  {
-    num: 1,
-    icon: '💬',
-    title: 'מציאת המילה הבאה',
-    role: 'הרעיון המרכזי',
-    summary: 'בינה מלאכותית לא "יודעת" תשובות בעל פה — היא פשוט מנסה למצוא מה המילה הבאה הכי הגיונית, מילה אחת בכל פעם.',
-    color: 'from-cyan-500/30 to-cyan-950/60 border-cyan-400/50',
-  },
-  {
-    num: 2,
-    icon: '🔢',
-    title: 'איך מחשב קורא מילים?',
-    role: 'שלב 1: תרגום למספרים',
-    summary: 'מחשב לא יודע לקרוא עברית כמונו — הוא מבין רק מספרים! אז קודם כל מפרקים את המשפט לחתיכות ונותנים לכל חתיכה מספר.',
-    color: 'from-violet-500/30 to-violet-950/60 border-violet-400/50',
-  },
-  {
-    num: 3,
-    icon: '🗺️',
-    title: 'קשרים בין רעיונות',
-    role: 'שלב 2: משמעות',
-    summary: 'איך מחשב יודע ש"כלב" דומה ל"חתול" ו"פיצה" דומה ל"גלידה"? הוא שם רעיונות דומים קרוב אחד לשני על מפה!',
-    color: 'from-emerald-500/30 to-emerald-950/60 border-emerald-400/50',
-  },
-  {
-    num: 4,
-    icon: '🔦',
-    title: 'להבין את ההקשר',
-    role: 'שלב 3: לחבר חוטים',
-    summary: 'המילים במשפט "מדברות" ביניהן כדי להבין את הכוונה — למשל, למי שייכת המילה "הוא" בתוך משפט ארוך.',
-    color: 'from-amber-500/30 to-amber-950/60 border-amber-400/50',
-  },
-  {
-    num: 5,
-    icon: '⚡',
-    title: 'איך מקבלים החלטות?',
-    role: 'שלב 4: חשיבה',
-    summary: 'המחשב משלב המון רמזים קטנים ביחד (כמו שמש, גשם וחברים) כדי להחליט מה הכי הגיוני להגיד עכשיו.',
-    color: 'from-sky-500/30 to-sky-950/60 border-sky-400/50',
-  },
-  {
-    num: 6,
-    icon: '🏭',
-    title: 'איך הכול מתחבר?',
-    role: 'שלב 5: המכונה השלמה',
-    summary: 'מחברים את כל השלבים שראינו לפס ייצור אחד חכם שרץ עשרות פעמים ברצף כדי לדייק את התשובה!',
-    color: 'from-pink-500/30 to-pink-950/60 border-pink-400/50',
-  },
-  {
-    num: 7,
+type FocusId = 'goal' | 'read' | 'map' | 'context' | 'decide' | 'machine' | 'train';
+
+const DETAILS: Record<FocusId, { icon: string; badge: string; title: string; text: string }> = {
+  goal: {
     icon: '🎯',
-    title: 'ללמוד מטעויות',
-    role: 'שלב 6: איך הופכים לחכמים?',
-    summary: 'בהתחלה המחשב מדבר שטויות גמורות! רק כשהוא קורא המון טקסטים, טועה ומתקן את עצמו שוב ושוב — הוא לומד לדבר.',
-    color: 'from-emerald-500/30 to-teal-950/60 border-teal-400/50',
+    badge: 'המטרה של כל ה-AI (מבחוץ)',
+    title: 'למצוא את המילה הבאה הכי הגיונית!',
+    text: 'בינה מלאכותית לא שומרת תשובות מוכנות מראש. המטרה היחידה שלה היא לקחת משפט ולמצוא מה המילה הבאה — ואז את זו שאחריה, עד שנוצרת תשובה שלמה!',
   },
-];
+  read: {
+    icon: '🔢',
+    badge: 'בתוך המכונה — חלק א׳',
+    title: 'איך מחשב בכלל קורא מילים?',
+    text: 'מחשב מבין רק מספרים, אז הדבר הראשון שקורה בפנים הוא פירוק המשפט לחתיכות (טוקנים) ומתן מספר לכל חתיכה.',
+  },
+  map: {
+    icon: '🗺️',
+    badge: 'בתוך המכונה — חלק ב׳',
+    title: 'קשרים בין רעיונות (מפה דו-ממדית)',
+    text: 'המחשב ממקם כל חתיכה על מפת משמעות כך שדברים דומים גרים קרוב — ואפילו יודע לעשות חיבור והפרדה בין רעיונות!',
+  },
+  context: {
+    icon: '🔦',
+    badge: 'בתוך המכונה — חלק ג׳',
+    title: 'להבין את ההקשר במשפט',
+    text: 'המילים במשפט "מדברות" ביניהן כדי להבין למי הכוונה — למשל האם "הוא" מתכוון לילד או לתפוח.',
+  },
+  decide: {
+    icon: '⚡',
+    badge: 'בתוך המכונה — חלק ד׳',
+    title: 'איך מוח דיגיטלי מקבל החלטות?',
+    text: 'המחשב משלב המון רמזים קטנים ביחד (שכבות של "חוגות" שנדלקות) כדי להחליט מה הכי הגיוני להגיד עכשיו.',
+  },
+  machine: {
+    icon: '🏭',
+    badge: 'סוגרים את מכסה המנוע',
+    title: 'המכונה השלמה בפעולה (טרנספורמר)',
+    text: 'מחברים את ארבעת החלקים א׳–ד׳ לפס ייצור אחד שרץ עשרות פעמים ברצף כדי לדייק את המילה הבאה!',
+  },
+  train: {
+    icon: '🎓',
+    badge: 'הסוד: איך המכונה נהיית חכמה?',
+    title: 'ללמוד מטעויות (אימון)',
+    text: 'בהתחלה המכונה לא יודעת כלום ומדברת שטויות! רק כשהיא קוראת טקסטים, מנסה לנחש, טועה ומתקנת את החוגות שלה — היא לומדת שפה שלמה!',
+  },
+};
 
 export const Slide02BigPicture: React.FC = () => {
-  const [selected, setSelected] = useState(0);
-  const current = PIPELINE_STEPS[selected];
+  const [focus, setFocus] = useState<FocusId>('goal');
+  const detail = DETAILS[focus];
+
+  const pick = (id: FocusId) => {
+    soundEngine.playPop();
+    setFocus(id);
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
-            <Map className="w-4 h-4" />
-            <span>מבט על לפני שמתחילים</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">
+            מבט-על לפני שפותחים את מכסה המנוע
           </span>
-          <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            התמונה הגדולה: איך בינה מלאכותית חושבת? 🗺️
+          <h2 className="text-3xl md:text-4xl font-black text-white mt-0.5">
+            התמונה הגדולה: 3 דברים שמרכיבים בינה מלאכותית 🗺️
           </h2>
         </div>
-        <div className="px-4 py-2 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-xs font-bold text-indigo-200 flex items-center gap-2">
-          <Compass className="w-4 h-4 text-amber-300" />
-          <span>המפה הזו תלווה אותנו למעלה בכל שקופית!</span>
-        </div>
+        <span className="text-xs font-bold text-slate-300 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700">
+          לחצו על כל קופסה להצצה מהירה 👇
+        </span>
       </div>
 
-      {/* Two Big Chapters Banner */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs font-extrabold">
-        <div className="md:col-span-9 px-4 py-2 rounded-2xl bg-violet-500/15 border border-violet-400/30 text-violet-200 flex items-center justify-between">
-          <span>⚙️ חלק א׳: איך מחשב מצליח להבין משפט ולמצוא את המילה הבאה?</span>
-          <span className="text-violet-300/80 hidden sm:inline">משפט נכנס ← תשובה יוצאת</span>
-        </div>
-        <div className="md:col-span-3 px-4 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-center">
-          <span>🎓 חלק ב׳: איך הוא לומד + החשיפה!</span>
-        </div>
-      </div>
-
-      {/* Interactive Visual 7-Station Map */}
-      <div className="glass-card-bright rounded-3xl p-5 md:p-6 space-y-5 border-indigo-500/35 shadow-2xl">
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-          {PIPELINE_STEPS.map((st, idx) => {
-            const isSel = idx === selected;
-            return (
-              <div key={st.num} className="flex items-center gap-1.5">
-                <button
-                  onClick={() => {
-                    soundEngine.playPop();
-                    setSelected(idx);
-                  }}
-                  className={`flex-1 h-full p-3.5 rounded-2xl bg-gradient-to-b border text-center flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                    st.color
-                  } ${isSel ? 'scale-105 ring-2 ring-white shadow-xl opacity-100' : 'opacity-75 hover:opacity-100'}`}
-                >
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-950/60 text-slate-300">
-                    שלב {st.num}
-                  </span>
-                  <span className="text-3xl">{st.icon}</span>
-                  <div className="font-extrabold text-sm text-white leading-tight">{st.title}</div>
-                  <div className="text-[10px] text-slate-300">{st.role}</div>
-                </button>
-                {idx < PIPELINE_STEPS.length - 1 && (
-                  <ArrowLeft className="hidden lg:block w-3.5 h-3.5 text-slate-600 shrink-0" />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Selected Station Spotlight */}
-        <div className="p-5 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center text-3xl shrink-0">
-            {current.icon}
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">
-                שלב {current.num} מתוך 7 • {current.role}
-              </span>
+      {/* 3-Tier Visual Hierarchy: GOAL -> INSIDE THE MACHINE -> HOW IT LEARNS */}
+      <div className="glass-card-bright rounded-3xl p-4 md:p-5 space-y-3 border-indigo-500/35 shadow-2xl">
+        {/* TIER 1: THE GOAL */}
+        <button
+          onClick={() => pick('goal')}
+          className={`w-full p-3.5 rounded-2xl border transition-all flex flex-wrap items-center justify-between gap-3 cursor-pointer ${
+            focus === 'goal'
+              ? 'bg-gradient-to-l from-amber-500/25 via-orange-500/15 to-cyan-500/20 border-amber-400 ring-2 ring-amber-300/60 shadow-lg'
+              : 'bg-slate-900/85 border-amber-500/35 hover:border-amber-400/70'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/25 border border-amber-400/50 flex items-center justify-center text-amber-300 shrink-0">
+              <Target className="w-5 h-5" />
             </div>
-            <h3 className="text-xl font-black text-white">{current.title}</h3>
-            <p className="text-slate-300 text-base">{current.summary}</p>
+            <div className="text-right">
+              <div className="text-[11px] font-extrabold text-amber-300">1. מה בכלל המטרה? (מבחוץ)</div>
+              <div className="text-base md:text-lg font-black text-white">
+                למצוא את המילה הבאה הכי הגיונית!
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs md:text-sm font-bold bg-slate-950/80 px-3.5 py-2 rounded-xl border border-slate-700">
+            <span className="text-slate-300">"הלכתי לים ואכלתי..."</span>
+            <ArrowLeft className="w-4 h-4 text-amber-400" />
+            <span className="px-2 py-0.5 rounded-lg bg-violet-500/30 border border-violet-400/50 text-violet-200 font-mono">
+              ⚙️ המכונה
+            </span>
+            <ArrowLeft className="w-4 h-4 text-emerald-400" />
+            <span className="text-emerald-300 font-black">"גלידה!"</span>
+          </div>
+        </button>
+
+        {/* Connector 1 -> 2 */}
+        <div className="flex items-center justify-center gap-2 text-[11px] font-bold text-cyan-300">
+          <ArrowDown className="w-4 h-4 animate-bounce" />
+          <span>פותחים את מכסה המנוע! איך המכונה עושה את זה מבפנים?</span>
+        </div>
+
+        {/* TIER 2: INSIDE THE MACHINE (4 parts -> Whole Machine) */}
+        <div className="p-3.5 rounded-2xl bg-slate-950/75 border border-violet-500/35 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-violet-300">
+              <Wrench className="w-4 h-4" />
+              <span>2. בתוך המכונה — 4 שלבים שהמשפט עובר בכל ניחוש:</span>
+            </div>
+            <button
+              onClick={() => pick('machine')}
+              className={`px-3 py-1 rounded-xl text-[11px] font-extrabold border transition cursor-pointer ${
+                focus === 'machine'
+                  ? 'bg-pink-500 text-white border-pink-300'
+                  : 'bg-pink-500/15 text-pink-200 border-pink-400/40 hover:bg-pink-500/25'
+              }`}
+            >
+              🏭 רואים את הכול עובד יחד!
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {[
+              { id: 'read' as FocusId, step: 'חלק א׳', icon: '🔢', title: 'תרגום למספרים', sub: 'איך מחשב קורא?' },
+              { id: 'map' as FocusId, step: 'חלק ב׳', icon: '🗺️', title: 'קשרים בין רעיונות', sub: 'מפה דו-ממדית' },
+              { id: 'context' as FocusId, step: 'חלק ג׳', icon: '🔦', title: 'להבין את ההקשר', sub: 'המילים מדברות ביניהן' },
+              { id: 'decide' as FocusId, step: 'חלק ד׳', icon: '⚡', title: 'קבלת החלטה', sub: 'שילוב כל הרמזים' },
+            ].map((part, idx) => (
+              <div key={part.id} className="flex items-center gap-1.5">
+                <button
+                  onClick={() => pick(part.id)}
+                  className={`flex-1 p-3 rounded-xl border text-right transition-all cursor-pointer ${
+                    focus === part.id
+                      ? 'bg-violet-600/35 border-cyan-300 ring-2 ring-cyan-300/50 scale-[1.02]'
+                      : 'bg-slate-900/90 border-slate-700/80 hover:border-violet-400/60'
+                  }`}
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-[10px] font-bold text-cyan-300">{part.step}</span>
+                    <span className="text-xl">{part.icon}</span>
+                  </div>
+                  <div className="font-extrabold text-sm text-white leading-tight">{part.title}</div>
+                  <div className="text-[11px] text-slate-400 mt-0.5">{part.sub}</div>
+                </button>
+                {idx < 3 && <ArrowLeft className="hidden lg:block w-3.5 h-3.5 text-slate-600 shrink-0" />}
+              </div>
+            ))}
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-2 text-xs font-semibold text-amber-200/90">
-          <Sparkles className="w-4 h-4 text-amber-300" />
-          <span>עכשיו נצלול לכל שלב אחד-אחד בשפה פשוטה — ובינתיים נבדוק את שני האורחים המסתוריים שלנו!</span>
+        {/* Connector 2 -> 3 */}
+        <div className="flex items-center justify-center gap-2 text-[11px] font-bold text-emerald-300">
+          <ArrowDown className="w-4 h-4" />
+          <span>אבל בהתחלה המכונה לא יודעת כלום! איך היא נהיית חכמה?</span>
+        </div>
+
+        {/* TIER 3: HOW IT LEARNS */}
+        <button
+          onClick={() => pick('train')}
+          className={`w-full p-3.5 rounded-2xl border transition-all flex flex-wrap items-center justify-between gap-3 cursor-pointer ${
+            focus === 'train'
+              ? 'bg-gradient-to-l from-emerald-500/25 to-teal-500/20 border-emerald-400 ring-2 ring-emerald-300/60 shadow-lg'
+              : 'bg-slate-900/85 border-emerald-500/35 hover:border-emerald-400/70'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/25 border border-emerald-400/50 flex items-center justify-center text-emerald-300 shrink-0">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+            <div className="text-right">
+              <div className="text-[11px] font-extrabold text-emerald-300">3. איך המכונה לומדת?</div>
+              <div className="text-base md:text-lg font-black text-white">
+                קוראת טקסטים, טועה, מתקנת את עצמה — ואז פותרים את התעלומה! 🎭
+              </div>
+            </div>
+          </div>
+          <span className="text-xs font-bold text-emerald-200 bg-emerald-950/70 px-3 py-1.5 rounded-xl border border-emerald-500/30">
+            רעש מוחלט ← עברית שוטפת!
+          </span>
+        </button>
+
+        {/* Live Spotlight Box */}
+        <div className="p-4 rounded-2xl bg-slate-950/95 border border-slate-800 flex items-center gap-3.5">
+          <span className="text-3xl shrink-0">{detail.icon}</span>
+          <div className="flex-1">
+            <div className="text-[11px] font-bold text-cyan-300">{detail.badge}</div>
+            <div className="text-base font-black text-white">{detail.title}</div>
+            <p className="text-xs md:text-sm text-slate-300 mt-0.5">{detail.text}</p>
+          </div>
+          <Sparkles className="w-5 h-5 text-amber-300 shrink-0 hidden sm:block" />
         </div>
       </div>
     </div>

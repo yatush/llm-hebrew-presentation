@@ -29,15 +29,28 @@ export interface SlideMeta {
   component: React.ReactNode;
 }
 
-const BIG_MAP_STAGES = [
-  { label: '1. המילה הבאה', slideIdx: 2 },
-  { label: '2. איך קוראים?', slideIdx: 3 },
-  { label: '3. קשרים בין רעיונות', slideIdx: 4 },
-  { label: '4. להבין הקשר', slideIdx: 5 },
-  { label: '5. קבלת החלטות', slideIdx: 6 },
-  { label: '6. הכול מתחבר', slideIdx: 7 },
-  { label: '7. ללמוד מטעויות', slideIdx: 8 },
-  { label: '🎭 חשיפה!', slideIdx: 9 },
+const BIG_MAP_GROUPS = [
+  {
+    groupLabel: '🎯 המטרה:',
+    items: [{ label: 'המילה הבאה', slideIdx: 2, stageId: 0 }],
+  },
+  {
+    groupLabel: '⚙️ בתוך המכונה:',
+    items: [
+      { label: 'א׳ מספרים', slideIdx: 3, stageId: 1 },
+      { label: 'ב׳ מפה', slideIdx: 4, stageId: 2 },
+      { label: 'ג׳ הקשר', slideIdx: 5, stageId: 3 },
+      { label: 'ד׳ החלטות', slideIdx: 6, stageId: 4 },
+      { label: '🏭 הכול יחד', slideIdx: 7, stageId: 5 },
+    ],
+  },
+  {
+    groupLabel: '🎓 למידה:',
+    items: [
+      { label: 'אימון מטעויות', slideIdx: 8, stageId: 6 },
+      { label: '🎭 חשיפה!', slideIdx: 9, stageId: 7 },
+    ],
+  },
 ];
 
 interface SlideDeckProps {
@@ -200,37 +213,45 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
         </div>
       </header>
 
-      {/* Persistent Big-Picture Journey Strip (shows WHERE we are in the overall LLM process!) */}
+      {/* Persistent 3-Part Big-Picture Journey Strip (Goal | Inside the Machine | Learning) */}
       {typeof slide.mapStage === 'number' && (
-        <div className="relative z-20 px-5 py-2 border-b border-slate-800/70 bg-slate-900/65 backdrop-blur-md">
+        <div className="relative z-20 px-5 py-2 border-b border-slate-800/70 bg-slate-900/70 backdrop-blur-md">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1 overflow-x-auto">
-              {BIG_MAP_STAGES.map((st, idx) => {
-                const isHere = idx === slide.mapStage;
-                const isDone = idx < (slide.mapStage ?? -1);
-                return (
-                  <button
-                    key={st.label}
-                    onClick={() => {
-                      soundEngine.playTransition();
-                      setCurrent(st.slideIdx);
-                    }}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
-                      isHere
-                        ? 'bg-gradient-to-l from-violet-600 to-cyan-600 text-white shadow ring-1 ring-white/30'
-                        : isDone
-                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 hover:bg-emerald-500/25'
-                        : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {isDone ? '✓ ' : isHere ? '📍 ' : ''}
-                    {st.label}
-                  </button>
-                );
-              })}
+            <div className="flex items-center gap-2 overflow-x-auto">
+              {BIG_MAP_GROUPS.map((grp, gIdx) => (
+                <div key={grp.groupLabel} className="flex items-center gap-1 shrink-0">
+                  {gIdx > 0 && <span className="text-slate-700 mx-0.5">|</span>}
+                  <span className="text-[10px] font-extrabold text-slate-400 hidden sm:inline">
+                    {grp.groupLabel}
+                  </span>
+                  {grp.items.map((st) => {
+                    const isHere = st.stageId === slide.mapStage;
+                    const isDone = st.stageId < (slide.mapStage ?? -1);
+                    return (
+                      <button
+                        key={st.label}
+                        onClick={() => {
+                          soundEngine.playTransition();
+                          setCurrent(st.slideIdx);
+                        }}
+                        className={`px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
+                          isHere
+                            ? 'bg-gradient-to-l from-violet-600 to-cyan-600 text-white shadow ring-1 ring-white/30'
+                            : isDone
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 hover:bg-emerald-500/25'
+                            : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {isDone ? '✓ ' : isHere ? '📍 ' : ''}
+                        {st.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
             {slide.bigPictureBridge && (
-              <div className="text-xs font-semibold text-cyan-200/90 hidden xl:block">
+              <div className="text-xs font-semibold text-cyan-200/90 hidden 2xl:block">
                 💡 {slide.bigPictureBridge}
               </div>
             )}
