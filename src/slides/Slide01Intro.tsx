@@ -105,7 +105,7 @@ export const Slide01Intro: React.FC = () => {
               <span>המשימה הסודית של השיעור!</span>
             </div>
             <h2 className="text-2xl md:text-3xl font-extrabold text-white">
-              הכירו את שני האורחים המסתוריים שלנו 🕵️‍♂️
+              הכירו את שני האורחים המסתוריים שלנו
             </h2>
             <p className="text-slate-300 text-base md:text-lg leading-relaxed">
               <strong>אורח א׳</strong> ו<strong>אורח ב׳</strong> עובדים ב
@@ -113,7 +113,7 @@ export const Slide01Intro: React.FC = () => {
               כרגע הם בקושי יודעים לדבר עברית!
             </p>
             <p className="text-cyan-200 text-sm md:text-base font-semibold">
-              👈 בסוף כל שקופית נלחץ למטה על <strong>"בדוק את האורחים המסתוריים 👀"</strong>, נשאל את שניהם שאלות יומיומיות רגילות — וננסה לפצח <strong>במה כל אחד מהם עובד!</strong>
+              בסוף כל שקופית נלחץ למטה על <strong>"בדוק את האורחים המסתוריים"</strong>, נשאל את שניהם שאלות יומיומיות רגילות — וננסה לפצח <strong>במה כל אחד מהם עובד!</strong>
             </p>
           </div>
 
@@ -149,30 +149,9 @@ export const Slide01Intro: React.FC = () => {
         </div>
       </div>
 
-      {/* Mini Roadmap — zero scary jargon, 100% kid-friendly human questions! */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[
-          { num: '1', label: 'איך מוצאים את המילה הבאה?', icon: '💬' },
-          { num: '2', label: 'איך מחשב קורא ומבין רעיונות?', icon: '🗺️' },
-          { num: '3', label: 'איך מוח דיגיטלי מחליט ולומד?', icon: '🧠' },
-          { num: '4', label: 'פיצוח התעלומה!', icon: '🎭' },
-        ].map((step) => (
-          <div
-            key={step.num}
-            className="glass-card rounded-2xl p-3.5 flex items-center gap-3 border-slate-800"
-          >
-            <span className="text-2xl">{step.icon}</span>
-            <div>
-              <div className="text-[11px] font-mono text-slate-400">שלב {step.num}</div>
-              <div className="font-bold text-sm text-slate-100">{step.label}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-        <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-        <span>טיפ: אפשר ללחוץ על "בדוק את האורחים המסתוריים 👀" כבר עכשיו כדי לשמוע איך הם מדברים בהתחלה!</span>
+      <div className="text-center text-sm text-slate-300 flex items-center justify-center gap-2 pt-2">
+        <Cpu className="w-4 h-4 text-cyan-400" />
+        <span>לחצו למטה על <strong>"בדוק את האורחים המסתוריים"</strong> כדי לשמוע איך הם נשמעים כרגע — לפני שנצא לדרך!</span>
       </div>
     </div>
   );

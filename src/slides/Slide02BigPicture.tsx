@@ -1,382 +1,626 @@
 import React, { useEffect, useState } from 'react';
-import { Play, SkipForward, RotateCcw, Repeat, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowLeftRight,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Flame,
+  HelpCircle,
+  Home,
+  PawPrint,
+  RotateCcw,
+  Sparkles,
+  TreePine,
+  XCircle,
+} from 'lucide-react';
 import { soundEngine } from '../audio/soundEngine';
 
 /**
- * "The Next-Word Machine" — one interactive scene that previews the WHOLE presentation:
- *  🎯 The goal: continue the sentence, one word at a time, again and again (the loop).
- *  ⚙️ Inside: 4 stations (numbers → meaning → one story → choose) = sections א׳–ד׳ of the deck.
- *  🎓 Learning: the same machine is useless until it has read a lot (= our mystery guests!).
+ * Slide 2 — Full-Screen Step-by-Step Story ("התמונה הגדולה").
+ *
+ * Uses a sentence where BOTH word order AND "הוא" dramatically change the story:
+ *   Normal:   "הכלב רדף אחרי החתול והוא ברח אל [ ? ]" -> החתול בורח -> "העץ!"
+ *   Reversed: "החתול רדף אחרי הכלב והוא ברח אל [ ? ]" -> הכלב בורח  -> "המלונה!"
  */
 
-type Level = 'baby' | 'some' | 'expert';
-
-interface StepData {
-  meaning: Array<[string, string]>;
-  context: string[];
-  summary: string;
-  cands: Array<[string, number]>;
-  chosen: string;
-}
-
-const BASE = ['הלכתי', 'לים', 'ואכלתי'];
-const TOTAL = 4;
-
-const LEVELS: Record<Level, { label: string; sub: string; books: string; color: string; steps: StepData[]; done: string }> = {
-  baby: {
-    label: '🍼 מכונה חדשה',
-    sub: 'עוד לא קראה כלום',
-    books: '',
-    color: 'text-rose-300 bg-rose-500/20 border-rose-400/60',
-    done: '😵 רעש מוחלט — המכונה עוד לא קראה אף משפט, אז היא מנחשת סתם אותיות!',
-    steps: [
-      { meaning: [['לים', '❓'], ['אכלתי', '❓']], context: ['😵 אין לי מושג'], summary: 'אף פעם לא קראתי כלום...', cands: [['קזפ', 26], ['ץלמ', 25], ['גחט', 25]], chosen: 'קזפ' },
-      { meaning: [['קזפ', '❓']], context: ['😵 ???'], summary: 'סתם מנחשת', cands: [['ץלמ', 26], ['טעש', 25], ['פםג', 24]], chosen: 'ץלמ' },
-      { meaning: [['ץלמ', '❓']], context: ['😵 ???'], summary: 'סתם מנחשת', cands: [['גחט', 26], ['רנכ', 25], ['קזפ', 24]], chosen: 'גחט' },
-      { meaning: [['גחט', '❓']], context: ['😵 ???'], summary: 'סתם מנחשת', cands: [['שעע', 26], ['מץא', 25], ['לךד', 24]], chosen: 'שעע' },
-    ],
-  },
-  some: {
-    label: '📖 קראה קצת',
-    sub: 'מכירה מילים, לא מבינה הקשר',
-    books: '📕',
-    color: 'text-amber-300 bg-amber-500/20 border-amber-400/60',
-    done: '😅 מילים אמיתיות — אבל בלי להבין את התמונה: "אכלתי את הים"?! המכונה עוד לא מחברת מי, איפה ומה.',
-    steps: [
-      { meaning: [['לים', '🌊'], ['אכלתי', '🍽️']], context: ['🤔 מי אכל?', '🌊 את הים?'], summary: 'לא מחברת את התמונה...', cands: [['את', 34], ['הים', 33], ['גלידה', 33]], chosen: 'את' },
-      { meaning: [['את', '❓']], context: ['🤔 אכלתי את...?'], summary: 'בוחרת מילה שכבר הופיעה', cands: [['הים', 40], ['של', 30], ['גלידה', 30]], chosen: 'הים' },
-      { meaning: [['הים', '🌊']], context: ['😅 אכלתי את הים?!'], summary: 'מילים נכונות, בלי היגיון', cands: [['של', 36], ['ים', 34], ['קרה', 30]], chosen: 'של' },
-      { meaning: [['של', '❓']], context: ['🤷 ???'], summary: 'סתם מילה מוכרת', cands: [['ים', 35], ['את', 33], ['.', 32]], chosen: 'ים' },
-    ],
-  },
-  expert: {
-    label: '🎓 קראה המון',
-    sub: 'מבינה הקשר',
-    books: '📚📚📚',
-    color: 'text-emerald-300 bg-emerald-500/20 border-emerald-400/60',
-    done: '🎉 משפט שלם והגיוני — שנבנה רק מניחוש של מילה אחת בכל פעם!',
-    steps: [
-      { meaning: [['לים', '🌊☀️🏖️'], ['אכלתי', '🍽️😋']], context: ['🙋 מי? בן אדם', '🏖️ איפה? בים', '🍽️ מה? אוכל'], summary: 'צריך משהו טעים לאכול בים!', cands: [['גלידה', 62], ['אבטיח', 28], ['חול', 2]], chosen: 'גלידה' },
-      { meaning: [['גלידה', '🍦❄️😋']], context: ['🍦 אוכל גלידה', '☀️ ביום חם בים'], summary: 'עכשיו מתארים את הגלידה', cands: [['קרה', 55], ['בטעם', 30], ['ענקית', 15]], chosen: 'קרה' },
-      { meaning: [['קרה', '❄️🧊']], context: ['🍦 גלידה', '❄️ קרה'], summary: 'אפשר להוסיף עוד תיאור', cands: [['וטעימה', 60], ['ומתוקה', 30], ['ונמסה', 10]], chosen: 'וטעימה' },
-      { meaning: [['טעימה', '😋']], context: ['✅ יש מי, איפה ומה'], summary: 'המשפט שלם — שמים נקודה!', cands: [['.', 80], ['עם', 14], ['ואז', 6]], chosen: '.' },
-    ],
-  },
-};
-
-const STATIONS = [
-  { letter: 'א׳', icon: '🔢', title: 'תרגום למספרים', purpose: 'המחשב מבין רק מספרים' },
-  { letter: 'ב׳', icon: '💭', title: 'מה כל מילה אומרת?', purpose: 'לכל מילה יש רעיונות קרובים' },
-  { letter: 'ג׳', icon: '🧩', title: 'מחברים לסיפור אחד', purpose: 'מי? איפה? מה קורה?' },
-  { letter: 'ד׳', icon: '🎯', title: 'בוחרים מילה', purpose: 'מה הכי מתאים להמשך?' },
-];
-
-// Station centers measured from the RIGHT edge (RTL grid: station א׳ is on the right)
-const ORB_POS = [12.5, 37.5, 62.5, 87.5, 101];
-
-function tokId(w: string): number {
-  let h = 7;
-  for (const c of w) h = (h * 31 + c.charCodeAt(0)) % 997;
-  return 100 + (h % 900);
-}
+const BEATS = [
+  { id: 'goal', pill: 'המטרה: המילה הבאה' },
+  { id: 'numbers', pill: '1. תרגום למספרים' },
+  { id: 'zones', pill: '2. אזור של רעיונות' },
+  { id: 'story', pill: '3. מחברים לסיפור אחד' },
+  { id: 'choose', pill: '4. בוחרים מילה' },
+  { id: 'learn', pill: 'איך לומדים את זה?' },
+] as const;
 
 export const Slide02BigPicture: React.FC = () => {
-  const [level, setLevel] = useState<Level>('expert');
-  const [round, setRound] = useState(0); // how many words were generated so far
-  const [phase, setPhase] = useState(-1); // -1 idle, 0..3 at station, 4 = word leaving the machine
-  const [auto, setAuto] = useState(false);
+  const [beat, setBeat] = useState(0);
+  const [reversed, setReversed] = useState(false);
+  const [activeZone, setActiveZone] = useState<'animals' | 'chase' | 'pointer'>('animals');
 
-  const lvl = LEVELS[level];
-  const running = phase >= 0;
-  const finished = round >= TOTAL;
-
-  // Move the "thought" through the stations
+  // Intercept Space / ArrowLeft / ArrowRight so presenter clicker steps through beats naturally
   useEffect(() => {
-    if (phase < 0) return;
-    // First word slow (so the teacher can explain each station), then faster loops
-    const ms = phase < 4 ? (round === 0 ? 1150 : 600) : round === 0 ? 800 : 600;
-    const t = window.setTimeout(() => {
-      if (phase < 4) {
-        soundEngine.playPop();
-        setPhase(phase + 1);
-      } else {
-        soundEngine.playTransition();
-        setRound((r) => r + 1);
-        setPhase(-1);
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+      if (e.key === ' ' || e.key === 'ArrowLeft' || e.key === 'PageDown') {
+        if (beat < BEATS.length - 1) {
+          e.preventDefault();
+          soundEngine.playPop();
+          setBeat((b) => b + 1);
+        }
+      } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
+        if (beat > 0) {
+          e.preventDefault();
+          soundEngine.playPop();
+          setBeat((b) => b - 1);
+        }
       }
-    }, ms);
-    return () => clearTimeout(t);
-  }, [phase, round]);
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () => window.removeEventListener('keydown', onKey, { capture: true });
+  }, [beat]);
 
-  // Auto-complete: keep looping until the sentence is done
-  useEffect(() => {
-    if (!auto || phase !== -1) return;
-    if (round >= TOTAL) {
-      setAuto(false);
-      return;
-    }
-    const t = window.setTimeout(() => setPhase(0), round === 0 ? 50 : 350);
-    return () => clearTimeout(t);
-  }, [auto, phase, round]);
+  const sentenceTokens = reversed
+    ? [
+        { word: 'החתול', num: '207' },
+        { word: 'רדף', num: '519' },
+        { word: 'אחרי', num: '88' },
+        { word: 'הכלב', num: '204' },
+        { word: 'והוא', num: '14' },
+        { word: 'ברח', num: '610' },
+        { word: 'אל', num: '31' },
+      ]
+    : [
+        { word: 'הכלב', num: '204' },
+        { word: 'רדף', num: '519' },
+        { word: 'אחרי', num: '88' },
+        { word: 'החתול', num: '207' },
+        { word: 'והוא', num: '14' },
+        { word: 'ברח', num: '610' },
+        { word: 'אל', num: '31' },
+      ];
 
-  const reset = (nextLevel?: Level) => {
+  const flipOrder = () => {
     soundEngine.playPop();
-    if (nextLevel) setLevel(nextLevel);
-    setAuto(false);
-    setPhase(-1);
-    setRound(0);
-  };
-
-  const stepOnce = () => {
-    if (running || finished) return;
-    setPhase(0);
-  };
-
-  const runAll = () => {
-    if (running || finished) return;
-    soundEngine.playPop();
-    setAuto(true);
-  };
-
-  // Which step's "thoughts" are shown inside the stations
-  const displayStep = running ? round : round - 1;
-  const visibleUpTo = running ? Math.min(phase, 3) : round > 0 ? 3 : -1;
-  const stepData = displayStep >= 0 ? lvl.steps[displayStep] : null;
-  const sentenceBefore = displayStep >= 0 ? [...BASE, ...lvl.steps.slice(0, displayStep).map((s) => s.chosen)] : BASE;
-
-  const generated = lvl.steps.slice(0, round).map((s) => s.chosen);
-  const genColor = level === 'expert' ? 'text-emerald-200 bg-emerald-500/20 border-emerald-400/60' : level === 'some' ? 'text-amber-200 bg-amber-500/20 border-amber-400/60' : 'text-rose-200 bg-rose-500/20 border-rose-400/60';
-
-  const renderBubble = (i: number) => {
-    if (!stepData) return null;
-    if (i === 0) {
-      return (
-        <div className="space-y-0.5">
-          {sentenceBefore.slice(-3).map((w, k) => (
-            <div key={k} className="flex items-center justify-between text-[11px] font-bold">
-              <span className="text-white">{w}</span>
-              <span className="font-mono text-violet-300">← {tokId(w)}</span>
-            </div>
-          ))}
-        </div>
-      );
-    }
-    if (i === 1) {
-      return (
-        <div className="space-y-1">
-          {stepData.meaning.map(([w, e]) => (
-            <div key={w} className="flex items-center justify-between text-xs font-bold">
-              <span className="text-white">{w}</span>
-              <span>{e}</span>
-            </div>
-          ))}
-        </div>
-      );
-    }
-    if (i === 2) {
-      return (
-        <div className="space-y-1">
-          <div className="flex flex-wrap gap-1">
-            {stepData.context.map((c) => (
-              <span key={c} className="px-1.5 py-0.5 rounded-md bg-slate-950/70 text-[10.5px] font-bold text-white">
-                {c}
-              </span>
-            ))}
-          </div>
-          <div className="text-[11px] font-extrabold text-amber-200">💡 {stepData.summary}</div>
-        </div>
-      );
-    }
-    return (
-      <div className="space-y-1">
-        {stepData.cands.map(([w, p]) => {
-          const win = w === stepData.chosen;
-          return (
-            <div key={w} className="flex items-center gap-1.5 text-[11px] font-bold">
-              <span className={`w-12 truncate ${win ? 'text-white' : 'text-slate-400'}`}>{w}</span>
-              <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${win ? 'bg-emerald-400' : 'bg-slate-500'}`}
-                  style={{ width: `${Math.max(4, p)}%` }}
-                />
-              </div>
-              <span className={`w-8 text-left font-mono ${win ? 'text-emerald-300' : 'text-slate-500'}`}>{p}%</span>
-            </div>
-          );
-        })}
-      </div>
-    );
+    setReversed((r) => !r);
   };
 
   return (
-    <div className="space-y-3">
-      {/* Header */}
-      <div>
-        <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">התמונה הגדולה</span>
-        <h2 className="text-3xl md:text-4xl font-black text-white mt-0.5">מכונת המילה הבאה 🤖</h2>
-        <p className="text-sm md:text-base text-slate-300 mt-1">
-          כל בינה מלאכותית עושה רק דבר אחד: <strong className="text-amber-300">מנחשת את המילה הבאה — ושוב, ושוב, ושוב.</strong> בואו נפעיל אותה!
-        </p>
-      </div>
-
-      {/* 🎯 THE SENTENCE (the goal) */}
-      <div className="rounded-2xl bg-slate-950/85 border border-slate-700/80 px-4 py-3">
-        <div className="text-[11px] font-extrabold text-amber-300 mb-1.5">🎯 המטרה: להמשיך את המשפט</div>
-        <div className="flex flex-wrap items-center gap-2 min-h-[44px] text-xl md:text-2xl font-black text-white">
-          {BASE.map((w) => (
-            <span key={w}>{w}</span>
-          ))}
-          {generated.map((w, i) =>
-            w === '.' ? (
-              <span key={`${level}-${i}`} className="-mr-1.5 text-emerald-300 animate-slide-up">.</span>
-            ) : (
-              <span
-                key={`${level}-${i}`}
-                className={`px-2.5 py-0.5 rounded-xl border animate-slide-up ${genColor} ${
-                  i === generated.length - 1 ? 'ring-2 ring-white/60' : ''
-                }`}
-              >
-                {w}
-              </span>
-            )
-          )}
-          {!finished && (
-            <span className="px-3 py-0.5 rounded-xl border-2 border-dashed border-amber-400/70 text-amber-300 animate-pulse">?</span>
-          )}
-        </div>
-        {finished && <div className="mt-1.5 text-xs md:text-sm font-bold text-slate-200 animate-slide-up">{lvl.done}</div>}
-      </div>
-
-      {/* ⚙️ THE MACHINE */}
-      <div className="relative rounded-3xl glass-card-bright border-violet-500/40 p-3.5 pt-3 shadow-2xl">
-        <div className="flex items-center justify-between mb-2">
-          <div className="text-[11px] font-extrabold text-violet-300">
-            ⚙️ בתוך המכונה — 4 תחנות שכל מילה עוברת (נכיר כל אחת בשקפים הבאים)
-          </div>
-          {round > 0 && !finished && !running && (
-            <div className="text-[11px] font-bold text-cyan-300 flex items-center gap-1">
-              <Repeat className="w-3.5 h-3.5" />
-              <span>המילה נכנסה לסוף המשפט — המכונה מוכנה לסיבוב {round + 1}!</span>
-            </div>
-          )}
-        </div>
-
-        {/* Orb track */}
-        <div className="relative h-4 mb-1.5">
-          <div className="absolute top-1/2 inset-x-0 h-0.5 -translate-y-1/2 bg-gradient-to-l from-violet-500/40 via-cyan-400/40 to-emerald-400/40 rounded-full" />
-          <div
-            key={`orb-${round}-${level}`}
-            className="absolute top-1/2 w-4 h-4 -translate-y-1/2 rounded-full bg-white shadow-[0_0_16px_6px_rgba(34,211,238,0.75)]"
-            style={{
-              right: `calc(${running ? ORB_POS[phase] : 0}% - 8px)`,
-              opacity: running ? 1 : 0,
-              transition: 'right 0.6s cubic-bezier(0.22,1,0.36,1), opacity 0.2s',
-            }}
-          />
-        </div>
-
-        {/* 4 Stations */}
-        <div className="grid grid-cols-4 gap-2.5">
-          {STATIONS.map((st, i) => {
-            const isActive = running && phase === i;
-            const showBubble = i <= visibleUpTo && stepData !== null;
+    <div className="w-full h-full min-h-[530px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-indigo-500/30 shadow-2xl px-6 md:px-10 py-4 relative overflow-hidden">
+      {/* Top Beat Pills */}
+      <div className="flex flex-wrap items-center justify-between gap-2 z-10">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {BEATS.map((b, idx) => {
+            const active = idx === beat;
+            const done = idx < beat;
             return (
-              <div
-                key={st.letter}
-                className={`rounded-2xl border p-2.5 transition-all duration-300 ${
-                  isActive
-                    ? 'bg-violet-600/30 border-cyan-300 ring-2 ring-cyan-300/60 scale-[1.03] shadow-xl'
-                    : showBubble
-                    ? 'bg-slate-900/90 border-violet-400/40'
-                    : 'bg-slate-900/60 border-slate-800'
+              <button
+                key={b.id}
+                onClick={() => {
+                  soundEngine.playPop();
+                  setBeat(idx);
+                }}
+                className={`px-3 py-1 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
+                  active
+                    ? 'bg-gradient-to-l from-violet-500 to-cyan-500 text-white shadow-lg scale-105'
+                    : done
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25'
+                    : 'bg-slate-800/60 text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-1.5">
-                    <span className={`text-xl ${isActive ? 'animate-bounce' : ''}`}>{st.icon}</span>
-                    <span className="font-extrabold text-xs md:text-sm text-white leading-tight">{st.title}</span>
-                  </div>
-                  <span className="text-[10px] font-extrabold text-cyan-300 bg-slate-950/70 rounded-full px-1.5">{st.letter}</span>
-                </div>
-                <div className="h-[78px] rounded-xl bg-slate-950/60 border border-white/5 p-2 overflow-hidden">
-                  {showBubble ? (
-                    <div className="animate-slide-up">{renderBubble(i)}</div>
-                  ) : (
-                    <div className="h-full flex items-center justify-center text-center text-[11px] text-slate-500 font-semibold">
-                      {st.purpose}
-                    </div>
-                  )}
-                </div>
-              </div>
+                {b.pill}
+              </button>
             );
           })}
         </div>
 
-        {/* Word leaving the machine */}
-        {phase === 4 && stepData && (
-          <div className="absolute -top-3 left-6 px-3 py-1.5 rounded-2xl bg-emerald-500 text-slate-950 font-black text-sm shadow-xl animate-slide-up flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4" />
-            <span>"{stepData.chosen}" ← עולה לסוף המשפט!</span>
-          </div>
-        )}
-
-        {round === 0 && !running && (
-          <div className="absolute inset-x-0 bottom-2 flex justify-center pointer-events-none">
-            <span className="px-3 py-1 rounded-full bg-slate-950/90 border border-cyan-400/40 text-xs font-bold text-cyan-200 animate-pulse">
-              👇 לחצו "הפעילו את המכונה" כדי לראות מה קורה בפנים
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* 🎓 CONTROLS: learning level + run */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-extrabold text-emerald-300">🎓 הסוד: כמה המכונה קראה?</span>
-          {(Object.keys(LEVELS) as Level[]).map((k) => (
-            <button
-              key={k}
-              onClick={() => reset(k)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                level === k ? `${LEVELS[k].color} shadow` : 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700'
-              }`}
-              title={LEVELS[k].sub}
-            >
-              {LEVELS[k].label} {LEVELS[k].books}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
+        {beat > 0 && (
           <button
-            onClick={runAll}
-            disabled={running || finished}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-l from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 disabled:opacity-40 text-white font-black text-sm shadow-lg cursor-pointer"
+            onClick={() => {
+              soundEngine.playPop();
+              setBeat(0);
+              setReversed(false);
+            }}
+            className="inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer"
           >
-            <Play className="w-4 h-4 fill-current" />
-            <span>הפעילו את המכונה!</span>
-          </button>
-          <button
-            onClick={stepOnce}
-            disabled={running || finished}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-600 text-slate-100 font-bold text-xs cursor-pointer"
-          >
-            <SkipForward className="w-4 h-4" />
-            <span>מילה אחת</span>
-          </button>
-          <button
-            onClick={() => reset()}
-            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-bold text-xs cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5" />
             <span>מהתחלה</span>
           </button>
-        </div>
+        )}
       </div>
 
-      {/* Mystery hook */}
-      <div className="rounded-2xl bg-gradient-to-l from-violet-950/70 via-slate-900/80 to-cyan-950/70 border border-indigo-400/30 px-4 py-2 text-xs md:text-sm font-bold text-slate-200">
-        🕵️ האורחים המסתוריים שלנו הם בדיוק מכונות כאלה — וכרגע הם <span className="text-rose-300">🍼 מכונות חדשות</span>. בזמן שנלמד, הם קוראים ולומדים ברקע!
+      {/* FULL-SCREEN STAGE — ONE FOCUSED IDEA AT A TIME */}
+      <div className="flex-1 flex flex-col items-center justify-center py-2 z-10">
+        {/* BEAT 0: THE GOAL */}
+        {beat === 0 && (
+          <div key="b0" className="w-full max-w-5xl text-center space-y-7 animate-slide-up">
+            <div className="inline-block px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-sm font-extrabold">
+              התמונה הגדולה • מה המטרה של בינה מלאכותית?
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3.5 text-3xl md:text-5xl font-black text-white leading-snug">
+              <span>הכלב</span>
+              <span>רדף</span>
+              <span>אחרי</span>
+              <span>החתול</span>
+              <span className="text-amber-300 underline decoration-amber-400/60 underline-offset-8">והוא</span>
+              <span>ברח</span>
+              <span>אל</span>
+              <span className="inline-flex items-center justify-center w-20 h-16 rounded-2xl border-4 border-dashed border-amber-400 bg-amber-500/15 text-amber-300 animate-pulse">
+                ?
+              </span>
+            </div>
+
+            <p className="text-lg md:text-2xl text-slate-300 font-medium max-w-3xl mx-auto leading-relaxed">
+              כל המטרה של בינה מלאכותית היא <strong className="text-white">למצוא את המילה הבאה</strong> — מילה אחת בכל פעם.
+              <br />
+              <span className="text-cyan-300 font-bold">בואו נפתח את המכונה ונראה את 4 השלבים שהיא עושה כדי לגלות מה המילה!</span>
+            </p>
+          </div>
+        )}
+
+        {/* BEAT 1: STEP 1 — TRANSLATE TO NUMBERS */}
+        {beat === 1 && (
+          <div key="b1" className="w-full max-w-5xl text-center space-y-6 animate-slide-up">
+            <div className="inline-block px-4 py-1.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-200 text-sm font-extrabold">
+              שלב 1 מתוך 4 • תרגום למספרים
+            </div>
+
+            <div className="grid grid-cols-7 gap-2.5 md:gap-4 max-w-4xl mx-auto">
+              {sentenceTokens.map((t, i) => (
+                <div
+                  key={`${t.word}-${i}`}
+                  className="space-y-2.5 animate-slide-up"
+                  style={{ animationDelay: `${i * 55}ms` }}
+                >
+                  <div className="py-3 px-2 rounded-2xl bg-slate-800/90 border border-slate-700 text-lg md:text-2xl font-black text-white">
+                    {t.word}
+                  </div>
+                  <div className="text-xl text-violet-400 font-black">↓</div>
+                  <div className="py-4 px-2 rounded-2xl bg-gradient-to-b from-violet-600/35 to-violet-950/75 border-2 border-violet-400 text-xl md:text-3xl font-mono font-black text-violet-200 shadow-lg">
+                    {t.num}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-lg md:text-2xl text-slate-200 font-semibold max-w-3xl mx-auto">
+              מחשב לא מבין אותיות ומילים — דבר ראשון הוא מתרגם כל חתיכת מילה <span className="text-violet-300 font-black">למספר</span>.
+            </p>
+          </div>
+        )}
+
+        {/* BEAT 2: STEP 2 — WHAT EACH NUMBER MEANS (MAP OF IDEA ZONES!) */}
+        {beat === 2 && (
+          <div key="b2" className="w-full max-w-5xl text-center space-y-4 animate-slide-up">
+            <div className="inline-block px-4 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-sm font-extrabold">
+              שלב 2 מתוך 4 • מה כל מספר אומר? (אזורים של רעיונות)
+            </div>
+
+            {/* Visual Map Canvas with 3 Organic Idea Clouds / Regions */}
+            <div
+              className="relative w-full max-w-5xl mx-auto rounded-[2rem] bg-slate-950/85 border border-slate-800 px-5 py-5 overflow-hidden shadow-inner"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 1px 1px, rgba(148,163,184,0.14) 1px, transparent 0)',
+                backgroundSize: '26px 26px',
+              }}
+            >
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+                {/* Zone 1: Animals Cloud */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setActiveZone('animals');
+                  }}
+                  className={`text-right p-5 rounded-[2.5rem] transition-all cursor-pointer flex flex-col justify-between ${
+                    activeZone === 'animals'
+                      ? 'bg-emerald-500/18 border-2 border-emerald-400 shadow-[0_0_35px_rgba(16,185,129,0.22)] scale-[1.02]'
+                      : 'bg-emerald-950/30 border-2 border-dashed border-emerald-500/45 hover:border-emerald-400/75'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-extrabold">
+                      <PawPrint className="w-3.5 h-3.5" />
+                      <span>אזור החיות והחצר</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <span className="px-3.5 py-2 rounded-2xl bg-emerald-500/30 border-2 border-emerald-300 text-white font-black text-lg shadow">
+                        204 = הכלב
+                      </span>
+                      <span className="px-3.5 py-2 rounded-2xl bg-emerald-500/30 border-2 border-emerald-300 text-white font-black text-lg shadow">
+                        207 = החתול
+                      </span>
+                    </div>
+                  </div>
+                  <div className="pt-3 space-y-1.5">
+                    <div className="text-[11px] font-bold text-emerald-200/80">שכנים קרובים באותו אזור:</div>
+                    <div className="flex flex-wrap gap-1.5 text-xs font-bold text-emerald-100/90">
+                      <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">פרווה</span>
+                      <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">זנב</span>
+                      <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">עץ</span>
+                      <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">מלונה</span>
+                    </div>
+                  </div>
+                </button>
+
+                {/* Zone 2: Chase & Motion Cloud */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setActiveZone('chase');
+                  }}
+                  className={`text-right p-5 rounded-[2.5rem] transition-all cursor-pointer flex flex-col justify-between ${
+                    activeZone === 'chase'
+                      ? 'bg-amber-500/18 border-2 border-amber-400 shadow-[0_0_35px_rgba(245,158,11,0.22)] scale-[1.02]'
+                      : 'bg-amber-950/30 border-2 border-dashed border-amber-500/45 hover:border-amber-400/75'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold">
+                      <Flame className="w-3.5 h-3.5" />
+                      <span>אזור המרדף והבריחה</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <span className="px-3.5 py-2 rounded-2xl bg-amber-500/30 border-2 border-amber-300 text-white font-black text-lg shadow">
+                        519 = רדף
+                      </span>
+                      <span className="px-3.5 py-2 rounded-2xl bg-amber-500/30 border-2 border-amber-300 text-white font-black text-lg shadow">
+                        610 = ברח
+                      </span>
+                    </div>
+                  </div>
+                  <div className="pt-3 space-y-1.5">
+                    <div className="text-[11px] font-bold text-amber-200/80">שכנים קרובים באותו אזור:</div>
+                    <div className="flex flex-wrap gap-1.5 text-xs font-bold text-amber-100/90">
+                      <span className="px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-500/30">ריצה</span>
+                      <span className="px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-500/30">בהלה</span>
+                      <span className="px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-500/30">מחבוא</span>
+                    </div>
+                  </div>
+                </button>
+
+                {/* Zone 3: Pointer Words ("והוא") Cloud */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setActiveZone('pointer');
+                  }}
+                  className={`text-right p-5 rounded-[2.5rem] transition-all cursor-pointer flex flex-col justify-between ${
+                    activeZone === 'pointer'
+                      ? 'bg-cyan-500/18 border-2 border-cyan-400 shadow-[0_0_35px_rgba(34,211,238,0.22)] scale-[1.02]'
+                      : 'bg-cyan-950/30 border-2 border-dashed border-cyan-500/45 hover:border-cyan-400/75'
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-extrabold">
+                      <Compass className="w-3.5 h-3.5" />
+                      <span>אזור מילות ההצבעה</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-cyan-500/30 border-2 border-cyan-300 text-white font-black text-lg shadow">
+                        <span>14 = והוא</span>
+                        <HelpCircle className="w-4 h-4 text-cyan-200" />
+                      </span>
+                      <span className="px-3 py-2 rounded-2xl bg-slate-800/90 border border-slate-600 text-slate-200 font-bold text-base">
+                        88 = אחרי • 31 = אל
+                      </span>
+                    </div>
+                  </div>
+                  <div className="pt-3 text-xs font-semibold text-cyan-200/90 leading-relaxed">
+                    מילה כמו <strong>"והוא"</strong> מצביעה על מישהו — אבל לבד היא עדיין לא יודעת אם זה הכלב או החתול!
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <p className="text-base md:text-xl text-slate-200 font-semibold max-w-4xl mx-auto">
+              כל מספר שייך ל<span className="text-emerald-300 font-black">אזור של דברים קרובים</span> — ככה המחשב מבין את הרעיון שמאחורי המספר!
+              <span className="text-amber-300 font-bold"> אבל עדיין חסר משהו: מי רודף אחרי מי?</span>
+            </p>
+          </div>
+        )}
+
+        {/* BEAT 3: STEP 3 — CONNECTING INTO ONE STORY (Multiple candidate stories + Word order + "הוא" arc) */}
+        {beat === 3 && (
+          <div key="b3" className="w-full max-w-5xl text-center space-y-3.5 animate-slide-up">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <span className="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-extrabold">
+                שלב 3 מתוך 4 • מחברים לסיפור אחד! (סדר המילים + למי שייך "הוא"?)
+              </span>
+              <button
+                onClick={flipOrder}
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs shadow-lg transition hover:scale-105 cursor-pointer"
+              >
+                <ArrowLeftRight className="w-4 h-4" />
+                <span>הפכו את סדר המילים במשפט!</span>
+              </button>
+            </div>
+
+            {/* Single-Line Sentence with SVG Glowing Arc linking "והוא" -> "החתול"/"הכלב" */}
+            <div className="relative px-5 pt-9 pb-4 rounded-3xl bg-slate-900/90 border border-slate-700 max-w-4xl mx-auto">
+              {/* Curved SVG Connection Arc above the words */}
+              <svg
+                viewBox="0 0 600 52"
+                className="w-full max-w-xl h-10 mx-auto -mb-2 overflow-visible pointer-events-none"
+              >
+                <defs>
+                  <linearGradient id="pronounArc" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="#fbbf24" />
+                    <stop offset="100%" stopColor="#34d399" />
+                  </linearGradient>
+                </defs>
+                <path
+                  d="M 245 46 Q 305 4 365 46"
+                  fill="none"
+                  stroke="url(#pronounArc)"
+                  strokeWidth="4"
+                  strokeDasharray="7 5"
+                />
+                <circle cx="245" cy="46" r="5" fill="#fbbf24" />
+                <circle cx="365" cy="46" r="6" fill="#34d399" />
+                <text
+                  x="305"
+                  y="15"
+                  textAnchor="middle"
+                  fill="#fde68a"
+                  fontSize="13"
+                  fontWeight="800"
+                >
+                  למי "והוא" מתכוון? ל-{reversed ? 'הכלב!' : 'החתול!'}
+                </text>
+              </svg>
+
+              <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3 text-2xl md:text-3xl font-black text-white">
+                <span className="px-3.5 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-200">
+                  {reversed ? 'החתול' : 'הכלב'}
+                </span>
+                <span className="text-slate-200">רדף אחרי</span>
+                <span className="px-3.5 py-1.5 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 text-emerald-200 shadow-[0_0_18px_rgba(16,185,129,0.28)]">
+                  {reversed ? 'הכלב' : 'החתול'}
+                </span>
+                <span className="px-3.5 py-1.5 rounded-xl bg-amber-500/25 border-2 border-amber-400 text-amber-200 shadow-[0_0_18px_rgba(245,158,11,0.25)]">
+                  והוא ({reversed ? 'הכלב' : 'החתול'})
+                </span>
+                <span className="text-slate-200">ברח אל...</span>
+              </div>
+            </div>
+
+            {/* 3 Competing Stories — showing WHY order & pronoun select THE true story */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 max-w-5xl mx-auto text-right">
+              <div className="p-4 rounded-2xl bg-slate-900/65 border border-rose-500/30 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-400">
+                  <XCircle className="w-4 h-4 shrink-0" />
+                  <span>סיפור אפשרי א׳ — נפסל!</span>
+                </div>
+                <div className="text-sm font-bold text-slate-200">
+                  {reversed ? '"הכלב רודף אחרי החתול"' : '"החתול רודף אחרי הכלב"'}
+                </div>
+                <div className="text-xs text-slate-400 leading-relaxed">
+                  אותם אזורים משלב 2 — אבל <strong className="text-slate-200">סדר המילים</strong> במשפט אומר בדיוק הפוך!
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-slate-900/65 border border-rose-500/30 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-400">
+                  <XCircle className="w-4 h-4 shrink-0" />
+                  <span>סיפור אפשרי ב׳ — נפסל!</span>
+                </div>
+                <div className="text-sm font-bold text-slate-200">
+                  {reversed ? '"החתול רדף — ואז החתול ברח?"' : '"הכלב רדף — ואז הכלב ברח?"'}
+                </div>
+                <div className="text-xs text-slate-400 leading-relaxed">
+                  לא הגיוני! הקשר של המילה <strong className="text-slate-200">"והוא"</strong> מצביע על מי שרודפים אחריו.
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-emerald-950/60 border-2 border-emerald-400 shadow-xl space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>הסיפור הנכון שהמכונה הבינה!</span>
+                </div>
+                <div className="text-base font-black text-white leading-snug">
+                  {reversed
+                    ? 'החתול רודף ← והכלב ("הוא") בורח למקום מוגן!'
+                    : 'הכלב רודף ← והחתול ("הוא") בורח למקום גבוה!'}
+                </div>
+                <div className="text-xs text-emerald-200/90">
+                  סדר המילים + חיבור "והוא" פיצחו יחד את הסיפור!
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* BEAT 4: STEP 4 — GIVEN THE PREVIOUS 3 STEPS, CHOOSE THE NEXT WORD! */}
+        {beat === 4 && (
+          <div key="b4" className="w-full max-w-4xl text-center space-y-4 animate-slide-up">
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <span className="px-4 py-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-extrabold">
+                שלב 4 מתוך 4 • בהינתן שלושת הדברים הקודמים ← בוחרים מילה!
+              </span>
+              <button
+                onClick={flipOrder}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 text-cyan-200 font-bold text-xs transition cursor-pointer"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>נסו להפוך את סדר המילים!</span>
+              </button>
+            </div>
+
+            {/* 3-Step Summary Feeding Into the Final Decision */}
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs md:text-sm font-bold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500/20 border border-violet-400/40 text-violet-200">
+                <Check className="w-3.5 h-3.5 text-violet-300" />
+                <span>1. המספרים נקראו</span>
+              </span>
+              <span className="text-slate-500">+</span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">
+                <Check className="w-3.5 h-3.5 text-emerald-300" />
+                <span>2. אזורי חיות ומרדף</span>
+              </span>
+              <span className="text-slate-500">+</span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/60 text-amber-200">
+                <Check className="w-3.5 h-3.5 text-amber-300" />
+                <span>3. הסיפור: {reversed ? 'הכלב בורח מהחתול!' : 'החתול בורח מהכלב!'}</span>
+              </span>
+            </div>
+
+            {/* Probability Bars */}
+            <div className="p-5 rounded-3xl bg-slate-900/90 border border-slate-700 space-y-3 text-right shadow-2xl">
+              {(reversed
+                ? [
+                    { word: 'המלונה', kind: 'home', pct: 69, win: true, why: 'המקום הבטוח של הכלב!' },
+                    { word: 'החצר', kind: 'none', pct: 23, win: false, why: '' },
+                    { word: 'העץ', kind: 'tree', pct: 7, win: false, why: 'כלב לא מטפס על עץ...' },
+                    { word: 'גלידה', kind: 'none', pct: 1, win: false, why: 'לא קשור לאזורים' },
+                  ]
+                : [
+                    { word: 'העץ', kind: 'tree', pct: 71, win: true, why: 'חתול בורח מכלב למקום גבוה!' },
+                    { word: 'הגדר', kind: 'none', pct: 21, win: false, why: '' },
+                    { word: 'המלונה', kind: 'home', pct: 7, win: false, why: 'זה הבית של הכלב...' },
+                    { word: 'גלידה', kind: 'none', pct: 1, win: false, why: 'לא קשור לאזורים' },
+                  ]
+              ).map((item) => (
+                <div key={item.word} className="flex items-center gap-3">
+                  <div
+                    className={`w-32 inline-flex items-center gap-2 text-lg md:text-2xl font-black ${
+                      item.win ? 'text-emerald-300' : 'text-slate-300'
+                    }`}
+                  >
+                    {item.kind === 'tree' && <TreePine className="w-5 h-5 text-emerald-400 shrink-0" />}
+                    {item.kind === 'home' && <Home className="w-5 h-5 text-amber-400 shrink-0" />}
+                    <span>{item.word}</span>
+                  </div>
+                  <div className="relative flex-1 h-9 rounded-2xl bg-slate-950 border border-slate-800 p-1 overflow-hidden flex items-center">
+                    <div
+                      className={`h-full rounded-xl transition-all duration-500 ${
+                        item.win ? 'bg-gradient-to-l from-emerald-400 to-cyan-400 shadow-lg' : 'bg-slate-700'
+                      }`}
+                      style={{ width: `${Math.max(3, item.pct)}%` }}
+                    />
+                    {item.why && (
+                      <span
+                        className={`absolute left-3 text-xs font-extrabold ${
+                          item.win ? 'text-emerald-200' : 'text-slate-500'
+                        }`}
+                      >
+                        {item.why}
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className={`w-14 text-left font-mono text-lg font-black ${
+                      item.win ? 'text-emerald-300' : 'text-slate-400'
+                    }`}
+                  >
+                    {item.pct}%
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-base md:text-xl text-slate-200 font-semibold">
+              אותם מספרים ואותם אזורים — אבל הסיפור בשלב 3 קובע את הבחירה בשלב 4:{' '}
+              <span className="text-emerald-300 font-black">
+                "{reversed ? 'החתול רדף אחרי הכלב והוא ברח אל המלונה!' : 'הכלב רדף אחרי החתול והוא ברח אל העץ!'}"
+              </span>
+            </p>
+          </div>
+        )}
+
+        {/* BEAT 5: HOW DOES IT LEARN ALL THIS? -> Connects to Training & Mystery Guests */}
+        {beat === 5 && (
+          <div key="b5" className="w-full max-w-4xl text-center space-y-6 animate-slide-up">
+            <div className="inline-flex flex-wrap items-center justify-center gap-2 px-5 py-2 rounded-full bg-slate-900 border border-slate-700 text-xs md:text-sm font-bold text-slate-200">
+              <span className="text-violet-300">1. תרגום למספרים</span>
+              <span className="text-slate-600">←</span>
+              <span className="text-emerald-300">2. אזורי רעיונות</span>
+              <span className="text-slate-600">←</span>
+              <span className="text-amber-300">3. חיבור לסיפור</span>
+              <span className="text-slate-600">←</span>
+              <span className="text-cyan-300">4. בחירת המילה</span>
+            </div>
+
+            <h3 className="text-3xl md:text-5xl font-black text-amber-300 leading-tight">
+              אבל מאיפה המכונה בכלל יודעת
+              <br />
+              שחתול מטפס על עץ וכלב גר במלונה?!
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl mx-auto text-right">
+              <div className="p-5 rounded-3xl bg-rose-950/40 border-2 border-rose-400/50 space-y-2">
+                <div className="inline-flex items-center gap-2 text-lg font-black text-rose-200">
+                  <Sparkles className="w-5 h-5 text-rose-300" />
+                  <span>מכונה חדשה (לפני אימון):</span>
+                </div>
+                <div className="text-lg font-bold text-white">"הכלב רדף אחרי החתול והוא ברח אל קזפ..."</div>
+                <div className="text-xs text-rose-200/80 leading-relaxed">
+                  לא מכירה אזורים ולא מבינה סיפורים — <strong>בדיוק כמו שני האורחים המסתוריים שלנו עכשיו!</strong>
+                </div>
+              </div>
+
+              <div className="p-5 rounded-3xl bg-emerald-950/40 border-2 border-emerald-400/50 space-y-2">
+                <div className="inline-flex items-center gap-2 text-lg font-black text-emerald-200">
+                  <BookOpen className="w-5 h-5 text-emerald-300" />
+                  <span>אחרי קריאה של אלפי משפטים:</span>
+                </div>
+                <div className="text-lg font-bold text-white">היא בונה את האזורים ולומדת מהעולם שהיא קראה!</div>
+                <div className="text-xs text-emerald-200/80 leading-relaxed">
+                  בשקפים הבאים ניכנס לכל אחד מ-4 השלבים — ונראה את האורחים שלנו מחכימים ברקע!
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Story Navigation */}
+      <div className="flex items-center justify-between gap-4 pt-2 border-t border-slate-800/70 z-10">
+        <button
+          onClick={() => {
+            if (beat > 0) {
+              soundEngine.playPop();
+              setBeat((b) => b - 1);
+            }
+          }}
+          disabled={beat === 0}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-slate-800/80 hover:bg-slate-700 disabled:opacity-25 text-slate-200 text-sm font-bold border border-slate-700 transition cursor-pointer"
+        >
+          <ChevronRight className="w-4 h-4" />
+          <span>שלב קודם</span>
+        </button>
+
+        <span className="text-xs font-mono text-slate-400">
+          תמונה גדולה: {beat + 1} / {BEATS.length} (רווח או חץ שמאלה להמשך)
+        </span>
+
+        {beat < BEATS.length - 1 ? (
+          <button
+            onClick={() => {
+              soundEngine.playPop();
+              setBeat((b) => b + 1);
+            }}
+            className="inline-flex items-center gap-2 px-7 py-2.5 rounded-2xl bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-base shadow-xl shadow-amber-950/50 transition hover:scale-105 cursor-pointer"
+          >
+            <span>השלב הבא</span>
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+        ) : (
+          <div className="inline-flex items-center gap-2 px-5 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-sm">
+            <Sparkles className="w-4 h-4" />
+            <span>עכשיו נצלול לכל שלב! לחצו "הבא" למטה</span>
+            <ArrowLeft className="w-4 h-4" />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -93,6 +93,7 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
   // RTL Keyboard Navigation (ArrowLeft advances forward in RTL Hebrew!)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
