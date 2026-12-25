@@ -68,7 +68,7 @@ export const Slide08Reveal: React.FC = () => {
             🎭 רגע האמת — החשיפה הכפולה!
           </span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            {isRevealed ? 'התעלומה נפתרה! ⚡ vs 🔴' : 'מאיזה עולם הגיעו האורחים — ומי הם באמת?'}
+            {isRevealed ? 'התעלומה נפתרה! 🔬 מדען vs 🎨 אמן' : 'במה עובדים שני האורחים — ומי הם באמת?'}
           </h2>
         </div>
 
@@ -182,7 +182,7 @@ export const Slide08Reveal: React.FC = () => {
           </div>
 
           <p className="text-lg md:text-2xl text-slate-200 max-w-2xl mx-auto">
-            תנו לכיתה 10 שניות לנחש מאיזה שני עולמות הם הגיעו — ואז לחצו לחשיפה הכפולה!
+            תנו לכיתה 10 שניות לנחש במה עובד כל אחד מהאורחים — ואז לחצו לחשיפה הכפולה!
           </p>
 
           <button
@@ -211,12 +211,12 @@ export const Slide08Reveal: React.FC = () => {
             <div className="rounded-3xl p-5 bg-gradient-to-br from-amber-950/60 via-slate-900 to-rose-950/40 border border-amber-400/50 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/25 border border-amber-400 flex items-center justify-center text-3xl">
-                    {datasetA?.emoji ?? '⚡'}
+                  <div className="w-12 h-12 rounded-2xl bg-cyan-500/25 border border-cyan-400 flex items-center justify-center text-3xl">
+                    {datasetA?.emoji ?? '🔬'}
                   </div>
                   <div>
-                    <div className="text-xs text-amber-300 font-bold">אורח א׳ נחשף!</div>
-                    <h3 className="text-2xl font-black text-white">{datasetA?.realName ?? 'עולם הארי פוטר'}</h3>
+                    <div className="text-xs text-cyan-300 font-bold">אורח א׳ נחשף!</div>
+                    <h3 className="text-2xl font-black text-white">{datasetA?.realName ?? 'מדען (עולם המדע והמחקר)'}</h3>
                   </div>
                 </div>
                 <span className="font-mono text-sm font-black px-3 py-1 rounded-xl bg-amber-500/20 text-amber-300">
@@ -249,12 +249,12 @@ export const Slide08Reveal: React.FC = () => {
             <div className="rounded-3xl p-5 bg-gradient-to-br from-rose-950/60 via-slate-900 to-sky-950/40 border border-rose-400/50 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-rose-500/25 border border-rose-400 flex items-center justify-center text-3xl">
-                    {datasetB?.emoji ?? '🔴'}
+                  <div className="w-12 h-12 rounded-2xl bg-pink-500/25 border border-pink-400 flex items-center justify-center text-3xl">
+                    {datasetB?.emoji ?? '🎨'}
                   </div>
                   <div>
-                    <div className="text-xs text-rose-300 font-bold">אורח ב׳ נחשף!</div>
-                    <h3 className="text-2xl font-black text-white">{datasetB?.realName ?? 'עולם הפוקימון'}</h3>
+                    <div className="text-xs text-pink-300 font-bold">אורח ב׳ נחשף!</div>
+                    <h3 className="text-2xl font-black text-white">{datasetB?.realName ?? 'אמן (עולם האמנות והיצירה)'}</h3>
                   </div>
                 </div>
                 <span className="font-mono text-sm font-black px-3 py-1 rounded-xl bg-rose-500/20 text-rose-300">
@@ -335,10 +335,10 @@ export const Slide08Reveal: React.FC = () => {
             <div className="flex items-center justify-between text-xs text-slate-400">
               <div className="flex items-center gap-4">
                 <span className="flex items-center gap-1.5 text-amber-300 font-bold">
-                  <span className="w-3 h-1 rounded bg-amber-400 inline-block" /> ⚡ מודל הארי פוטר
+                  <span className="w-3 h-1 rounded bg-amber-400 inline-block" /> 🔬 מודל המדען
                 </span>
                 <span className="flex items-center gap-1.5 text-rose-300 font-bold">
-                  <span className="w-3 h-1 rounded bg-rose-400 inline-block" /> 🔴 מודל הפוקימון
+                  <span className="w-3 h-1 rounded bg-rose-400 inline-block" /> 🎨 מודל האמן
                 </span>
               </div>
               <span>מקור הדאטה: ויקיפדיה העברית (CC BY-SA 4.0)</span>

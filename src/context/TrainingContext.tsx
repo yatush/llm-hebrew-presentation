@@ -144,8 +144,8 @@ export const TrainingProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     async function boot() {
       const [resA, resB] = await Promise.all([
-        fetch('./datasets/harry_potter.json').then((r) => r.json()),
-        fetch('./datasets/pokemon.json').then((r) => r.json()),
+        fetch('./datasets/scientist.json').then((r) => r.json()),
+        fetch('./datasets/artist.json').then((r) => r.json()),
       ]);
       if (cancelled) return;
 

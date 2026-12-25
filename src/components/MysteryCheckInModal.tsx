@@ -79,7 +79,7 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
                 <span className="text-xs text-slate-300">{getSpeechLabel(avgProgress)}</span>
               </div>
               <h3 className="text-xl md:text-2xl font-extrabold text-white mt-0.5">
-                בואו נשאל את שני האורחים המסתוריים — מאיזה עולם הם הגיעו?
+                בואו נשאל את שני האורחים המסתוריים — במה כל אחד מהם עובד?
               </h3>
             </div>
           </div>
@@ -172,7 +172,7 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
                   </div>
                   <div>
                     <h4 className="font-extrabold text-lg text-violet-200">אורח א׳ (מסתורי)</h4>
-                    <span className="text-xs text-violet-300/75">עולם לא ידוע #1</span>
+                    <span className="text-xs text-violet-300/75">מקצוע לא ידוע #1</span>
                   </div>
                 </div>
                 <HelpCircle className="w-5 h-5 text-violet-400/60" />
@@ -200,7 +200,7 @@ export const MysteryCheckInModal: React.FC<MysteryCheckInModalProps> = ({
                   </div>
                   <div>
                     <h4 className="font-extrabold text-lg text-cyan-200">אורח ב׳ (מסתורי)</h4>
-                    <span className="text-xs text-cyan-300/75">עולם לא ידוע #2</span>
+                    <span className="text-xs text-cyan-300/75">מקצוע לא ידוע #2</span>
                   </div>
                 </div>
                 <HelpCircle className="w-5 h-5 text-cyan-400/60" />

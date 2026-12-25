@@ -172,10 +172,10 @@ export const Slide09Finale: React.FC = () => {
         <div className="rounded-3xl p-5 bg-gradient-to-br from-amber-950/55 via-slate-900 to-slate-950 border border-amber-400/45 flex flex-col justify-between space-y-4 min-h-[250px]">
           <div className="flex items-center justify-between border-b border-amber-500/20 pb-3">
             <div className="flex items-center gap-2.5">
-              <span className="text-3xl">{datasetA?.emoji ?? '⚡'}</span>
+              <span className="text-3xl">{datasetA?.emoji ?? '🔬'}</span>
               <div>
-                <h3 className="text-xl font-black text-amber-200">{datasetA?.realName ?? 'עולם הארי פוטר'}</h3>
-                <span className="text-xs text-amber-300/70">מודל א׳ — אומן על קסמים והוגוורטס</span>
+                <h3 className="text-xl font-black text-amber-200">{datasetA?.realName ?? 'מדען (עולם המדע והמחקר)'}</h3>
+                <span className="text-xs text-amber-300/70">מודל א׳ — אומן על מדע, ניסויים ומחקר</span>
               </div>
             </div>
           </div>
@@ -200,7 +200,7 @@ export const Slide09Finale: React.FC = () => {
                 </>
               ) : (
                 <div className="h-full flex items-center justify-center text-slate-400 text-sm">
-                  לחצו על אחת השאלות למעלה כדי לראות את התשובה של מודל הארי פוטר!
+                  לחצו על אחת השאלות למעלה כדי לראות את התשובה של מודל המדען!
                 </div>
               )}
             </div>
@@ -263,10 +263,10 @@ export const Slide09Finale: React.FC = () => {
         <div className="rounded-3xl p-5 bg-gradient-to-br from-rose-950/55 via-slate-900 to-slate-950 border border-rose-400/45 flex flex-col justify-between space-y-4 min-h-[250px]">
           <div className="flex items-center justify-between border-b border-rose-500/20 pb-3">
             <div className="flex items-center gap-2.5">
-              <span className="text-3xl">{datasetB?.emoji ?? '🔴'}</span>
+              <span className="text-3xl">{datasetB?.emoji ?? '🎨'}</span>
               <div>
-                <h3 className="text-xl font-black text-rose-200">{datasetB?.realName ?? 'עולם הפוקימון'}</h3>
-                <span className="text-xs text-rose-300/70">מודל ב׳ — אומן על פיקאצ׳ו, מאמנים וקרבות</span>
+                <h3 className="text-xl font-black text-rose-200">{datasetB?.realName ?? 'אמן (עולם האמנות והיצירה)'}</h3>
+                <span className="text-xs text-rose-300/70">מודל ב׳ — אומן על אמנות, מוזיקה ויצירה</span>
               </div>
             </div>
           </div>
@@ -291,7 +291,7 @@ export const Slide09Finale: React.FC = () => {
                 </>
               ) : (
                 <div className="h-full flex items-center justify-center text-slate-400 text-sm">
-                  לחצו על אחת השאלות למעלה כדי לראות את התשובה של מודל הפוקימון!
+                  לחצו על אחת השאלות למעלה כדי לראות את התשובה של מודל האמן!
                 </div>
               )}
             </div>
@@ -363,10 +363,10 @@ export const Slide09Finale: React.FC = () => {
           {showWhy && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 text-xs text-slate-300">
               <div className="p-3 rounded-xl bg-slate-950/80 border border-amber-500/20">
-                <strong className="text-amber-300">⚡ מקור אימון שהופעל:</strong> {qaA.evidenceSentence}
+                <strong className="text-amber-300">🔬 מקור אימון שהופעל (מדען):</strong> {qaA.evidenceSentence}
               </div>
               <div className="p-3 rounded-xl bg-slate-950/80 border border-rose-500/20">
-                <strong className="text-rose-300">🔴 מקור אימון שהופעל:</strong> {qaB.evidenceSentence}
+                <strong className="text-rose-300">🎨 מקור אימון שהופעל (אמן):</strong> {qaB.evidenceSentence}
               </div>
             </div>
           )}

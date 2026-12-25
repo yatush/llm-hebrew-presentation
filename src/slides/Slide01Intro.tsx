@@ -108,12 +108,12 @@ export const Slide01Intro: React.FC = () => {
               הכירו את שני האורחים המסתוריים שלנו 🕵️‍♂️
             </h2>
             <p className="text-slate-300 text-base md:text-lg leading-relaxed">
-              <strong>אורח א׳</strong> ו<strong>אורח ב׳</strong> הגיעו אלינו היום{' '}
-              <span className="text-amber-300 font-bold">משני עולמות שונים לגמרי</span> — אבל יש בעיה אחת:
+              <strong>אורח א׳</strong> ו<strong>אורח ב׳</strong> עובדים ב
+              <span className="text-amber-300 font-bold">שני מקצועות שונים לגמרי</span> — אבל יש בעיה אחת:
               כרגע הם בקושי יודעים לדבר עברית!
             </p>
             <p className="text-cyan-200 text-sm md:text-base font-semibold">
-              👈 בסוף כל שקופית נלחץ למטה על <strong>"בדוק את האורחים המסתוריים 👀"</strong>, נשאל את שניהם את אותה שאלה — וננסה לפצח מאיזה עולם כל אחד הגיע!
+              👈 בסוף כל שקופית נלחץ למטה על <strong>"בדוק את האורחים המסתוריים 👀"</strong>, נשאל את שניהם שאלות יומיומיות רגילות — וננסה לפצח <strong>במה כל אחד מהם עובד!</strong>
             </p>
           </div>
 
@@ -126,7 +126,7 @@ export const Slide01Intro: React.FC = () => {
               <div className="font-extrabold text-violet-200 text-lg">אורח א׳</div>
               <div className="inline-flex items-center gap-1 text-xs text-violet-300/80 bg-violet-950/70 px-2.5 py-0.5 rounded-full">
                 <HelpCircle className="w-3 h-3" />
-                <span>עולם ???</span>
+                <span>מקצוע ???</span>
               </div>
             </div>
 
@@ -142,7 +142,7 @@ export const Slide01Intro: React.FC = () => {
               <div className="font-extrabold text-cyan-200 text-lg">אורח ב׳</div>
               <div className="inline-flex items-center gap-1 text-xs text-cyan-300/80 bg-cyan-950/70 px-2.5 py-0.5 rounded-full">
                 <HelpCircle className="w-3 h-3" />
-                <span>עולם ???</span>
+                <span>מקצוע ???</span>
               </div>
             </div>
           </div>

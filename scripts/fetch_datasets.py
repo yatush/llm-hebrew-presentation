@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Fetch clean, age-appropriate Hebrew Wikipedia articles (CC BY-SA 4.0) for:
-  1. Harry Potter world (public/datasets/harry_potter.json)
-  2. Pokémon world (public/datasets/pokemon.json)
+  1. Scientist world (public/datasets/scientist.json)
+  2. Artist world (public/datasets/artist.json)
 
 Uses only Python stdlib so it works anywhere without extra installs.
 """
@@ -17,44 +17,43 @@ import urllib.request
 API_URL = "https://he.wikipedia.org/w/api.php"
 HEADERS = {"User-Agent": "LLM-Hebrew-Education-Presentation/1.0 (CC-BY-SA educational demo)"}
 
-HARRY_POTTER_ARTICLES = [
-    "הארי פוטר",
-    "הוגוורטס",
-    "הארי פוטר (דמות)",
-    "הרמיוני גריינג'ר",
-    "רון ויזלי",
-    "אלבוס דמבלדור",
-    "לורד וולדמורט",
-    "סוורוס סנייפ",
-    "קווידיץ'",
-    "הארי פוטר ואבן החכמים",
+SCIENTIST_ARTICLES = [
+    "מדע",
+    "השיטה המדעית",
+    "ניסוי",
+    "פיזיקה",
+    "כימיה",
+    "ביולוגיה",
+    "מעבדה",
+    "מתמטיקה",
+    "אלברט איינשטיין",
+    "מארי קירי",
+    "אסטרונומיה",
 ]
 
-POKEMON_ARTICLES = [
-    "פוקימון",
-    "פיקאצ'ו",
-    "אש קטצ'אם",
-    "פוקימון (אנימה)",
-    "פוקימון אדום וכחול",
-    "פוקימון גו",
-    "מיסטי (פוקימון)",
-    "ברוק (פוקימון)",
-    "צוות רוקט",
-    "מיוטו",
-    "פוקימון: הסרט הראשון",
-    "פוקימון חרב ומגן",
+ARTIST_ARTICLES = [
+    "אמנות",
+    "ציור",
+    "מוזיקה",
+    "פיסול",
+    "תיאטרון",
+    "שירה",
+    "קולנוע",
+    "יצירתיות",
+    "וינסנט ואן גוך",
+    "וולפגנג אמדאוס מוצרט",
+    "לאונרדו דה וינצ'י",
 ]
 
 
-def fetch_articles_batch(titles: list[str]) -> list[tuple[str, str]]:
-    """Fetch multiple Wikipedia articles in a single polite API request."""
+def fetch_article(title: str) -> list[tuple[str, str]]:
     params = urllib.parse.urlencode({
         "action": "query",
         "prop": "extracts",
         "explaintext": "1",
         "exsectionformat": "plain",
         "redirects": "1",
-        "titles": "|".join(titles),
+        "titles": title,
         "format": "json",
     })
     url = f"{API_URL}?{params}"
@@ -73,8 +72,6 @@ def fetch_articles_batch(titles: list[str]) -> list[tuple[str, str]]:
 
 
 def clean_hebrew_text(raw: str) -> list[str]:
-    """Split Wikipedia plaintext into clean, readable Hebrew sentences."""
-    # Remove sections like "ראו גם", "קישורים חיצוניים", "הערות שוליים", "לקריאה נוספת"
     stop_headers = [
         "ראו גם",
         "קישורים חיצוניים",
@@ -90,31 +87,25 @@ def clean_hebrew_text(raw: str) -> list[str]:
             continue
         if stripped in stop_headers:
             break
-        # Skip very short heading-like lines without punctuation
         if len(stripped) < 35 and "." not in stripped:
             continue
         kept_lines.append(stripped)
 
     text = " ".join(kept_lines)
-    # Remove parenthetical English/reference clutter like (באנגלית: ...) or [1]
     text = re.sub(r"\[[^\]]*\]", "", text)
     text = re.sub(r"\([^)]*[A-Za-z][^)]*\)", "", text)
     text = re.sub(r"\s+", " ", text).strip()
 
-    # Split into sentences
     raw_sentences = re.split(r"(?<=[.!?])\s+", text)
     sentences = []
     for s in raw_sentences:
         s = s.strip()
-        # Keep natural Hebrew sentences of reasonable length (6..38 words)
         words = s.split()
-        if len(words) < 6 or len(words) > 40:
+        if len(words) < 6 or len(words) > 38:
             continue
-        # Ensure mostly Hebrew characters
         heb_chars = len(re.findall(r"[\u0590-\u05FF]", s))
         if heb_chars < len(s) * 0.55:
             continue
-        # Avoid meta-wikipedia sentences about box office / release dates if too dry
         if any(bad in s for bad in ["ISBN", "http", "ויקיפדיה", "קישור"]):
             continue
         sentences.append(s)
@@ -135,11 +126,10 @@ def build_dataset(
     used_articles: list[str] = []
     seen = set()
 
-    # Fetch one article at a time with polite 1.2s delay & retry on 429
     for title in articles:
         for attempt in range(3):
             try:
-                results = fetch_articles_batch([title])
+                results = fetch_article(title)
                 for resolved_title, extract in results:
                     sents = clean_hebrew_text(extract)
                     added = 0
@@ -157,8 +147,7 @@ def build_dataset(
                 print(f"  [retry {attempt+1}] {title}: {e}")
                 time.sleep(4.0 * (attempt + 1))
 
-    # Cap at ~2200 sentences (~35,000-45,000 words) so JSON stays compact & fast to load
-    all_sentences = all_sentences[:2200]
+    all_sentences = all_sentences[:1800]
     total_words = sum(len(s.split()) for s in all_sentences)
 
     payload = {
@@ -187,20 +176,20 @@ def build_dataset(
 if __name__ == "__main__":
     base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     build_dataset(
-        dataset_id="harry_potter",
-        real_name="עולם הארי פוטר",
-        subtitle="קסמים, הוגוורטס, שרביטים ומסדר עוף החול",
-        emoji="⚡",
-        accent_color="#f59e0b",
-        articles=HARRY_POTTER_ARTICLES,
-        out_path=os.path.join(base, "public", "datasets", "harry_potter.json"),
+        dataset_id="scientist",
+        real_name="מדען (עולם המדע והמחקר)",
+        subtitle="ניסויים, מעבדה, תצפיות, חוקי טבע והיגיון",
+        emoji="🔬",
+        accent_color="#06b6d4",
+        articles=SCIENTIST_ARTICLES,
+        out_path=os.path.join(base, "public", "datasets", "scientist.json"),
     )
     build_dataset(
-        dataset_id="pokemon",
-        real_name="עולם הפוקימון",
-        subtitle="פיקאצ'ו, פוכדורים, מאמנים, מכונים והתפתחויות",
-        emoji="🔴",
-        accent_color="#ef4444",
-        articles=POKEMON_ARTICLES,
-        out_path=os.path.join(base, "public", "datasets", "pokemon.json"),
+        dataset_id="artist",
+        real_name="אמן (עולם האמנות והיצירה)",
+        subtitle="ציור, מוזיקה, דמיון, צבע, במה והשראה",
+        emoji="🎨",
+        accent_color="#ec4899",
+        articles=ARTIST_ARTICLES,
+        out_path=os.path.join(base, "public", "datasets", "artist.json"),
     )

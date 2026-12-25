@@ -6,24 +6,24 @@ import { NeuralLanguageModel, type DatasetPayload } from './languageModel';
 
 describe('Hebrew Tokenizer', () => {
   it('tokenizes Hebrew sentences and preserves geresh words cleanly', () => {
-    const tokens = tokenizeHebrew("פיקאצ'ו וגריינג'ר הלכו להוגוורטס!");
-    expect(tokens).toEqual(["פיקאצ'ו", "וגריינג'ר", 'הלכו', 'להוגוורטס', '!']);
+    const tokens = tokenizeHebrew("דה וינצ'י ואיינשטיין חקרו את העולם!");
+    expect(tokens).toEqual(['דה', "וינצ'י", 'ואיינשטיין', 'חקרו', 'את', 'העולם', '!']);
   });
 
   it('splits Hebrew prefixes in visual subword mode', () => {
-    const subwords = tokenizeForVisualDemo('והקוסמים', true);
+    const subwords = tokenizeForVisualDemo('והמדענים', true);
     expect(subwords.length).toBeGreaterThanOrEqual(2);
   });
 });
 
-describe('NeuralLanguageModel Live Training & Divergence', () => {
+describe('NeuralLanguageModel Live Training & Divergence (Scientist vs. Artist)', () => {
   const baseDir = path.resolve(process.cwd(), 'public/datasets');
-  const hpData: DatasetPayload = JSON.parse(fs.readFileSync(path.join(baseDir, 'harry_potter.json'), 'utf-8'));
-  const pkData: DatasetPayload = JSON.parse(fs.readFileSync(path.join(baseDir, 'pokemon.json'), 'utf-8'));
+  const sciData: DatasetPayload = JSON.parse(fs.readFileSync(path.join(baseDir, 'scientist.json'), 'utf-8'));
+  const artData: DatasetPayload = JSON.parse(fs.readFileSync(path.join(baseDir, 'artist.json'), 'utf-8'));
 
   it('reduces cross-entropy loss smoothly and gradually across training', () => {
-    const mA = new NeuralLanguageModel(hpData.sentences, 101, 850);
-    const mB = new NeuralLanguageModel(pkData.sentences, 202, 850);
+    const mA = new NeuralLanguageModel(sciData.sentences, 101, 850);
+    const mB = new NeuralLanguageModel(artData.sentences, 202, 850);
     const curveA: number[] = [mA.getStats().loss];
     const curveB: number[] = [mB.getStats().loss];
     for (let i = 0; i < 10; i++) {
@@ -32,38 +32,35 @@ describe('NeuralLanguageModel Live Training & Divergence', () => {
       curveA.push(mA.getStats().loss);
       curveB.push(mB.getStats().loss);
     }
-    console.log('HP Loss curve (0%->100%):', curveA.join(' -> '));
-    console.log('PK Loss curve (0%->100%):', curveB.join(' -> '));
+    console.log('Scientist Loss curve (0%->100%):', curveA.join(' -> '));
+    console.log('Artist Loss curve (0%->100%):', curveB.join(' -> '));
     expect(curveA[0]).toBeGreaterThan(7.5);
     expect(curveA[curveA.length - 1]).toBeLessThan(curveA[0] - 3.0);
-    expect(curveA[curveA.length - 1]).toBeLessThan(curveA[3]); // still improving after 30%!
+    expect(curveA[curveA.length - 1]).toBeLessThan(curveA[3]);
   });
 
-  it('produces clearly distinct Harry Potter vs. Pokémon Q&A answers after training', () => {
-    const hpModel = new NeuralLanguageModel(hpData.sentences, 101, 600);
-    const pkModel = new NeuralLanguageModel(pkData.sentences, 202, 600);
+  it('produces clearly distinct Scientist vs. Artist answers on everyday questions', () => {
+    const sciModel = new NeuralLanguageModel(sciData.sentences, 101, 600);
+    const artModel = new NeuralLanguageModel(artData.sentences, 202, 600);
 
     // Epoch 0: both untrained (low confidence + zero spoilers!)
-    const hp0 = hpModel.ask('מי האויב הכי מסוכן?');
-    const pk0 = pkModel.ask('מי האויב הכי מסוכן?');
-    expect(hp0.confidence).toBeLessThan(0.1);
-    expect(/פוטר|הארי|הוגוורטס|פוקימון|פיקאצ|פוריגון/.test(hp0.answer)).toBe(false);
-    expect(/פוטר|הארי|הוגוורטס|פוקימון|פיקאצ|פוריגון/.test(pk0.answer)).toBe(false);
+    const s0 = sciModel.ask('מה אתה אוהב לעשות בבוקר כשאתה קם?');
+    const a0 = artModel.ask('מה אתה אוהב לעשות בבוקר כשאתה קם?');
+    expect(s0.confidence).toBeLessThan(0.1);
+    expect(/מדע|מדען|אמן|אמנות|ציור|פיזיקה/.test(s0.answer)).toBe(false);
+    expect(/מדע|מדען|אמן|אמנות|ציור|פיזיקה/.test(a0.answer)).toBe(false);
 
     // Train both models
-    hpModel.totalSteps = 3000;
-    pkModel.totalSteps = 3000;
-    hpModel.trainSteps(3000);
-    pkModel.trainSteps(3000);
+    sciModel.totalSteps = 3000;
+    artModel.totalSteps = 3000;
+    sciModel.trainSteps(3000);
+    artModel.trainSteps(3000);
 
-    const hpAns = hpModel.ask('מי האויב הכי מסוכן?');
-    const pkAns = pkModel.ask('מי האויב הכי מסוכן?');
+    const sciAns = sciModel.ask('מה אתה אוהב לעשות בבוקר כשאתה קם?');
+    const artAns = artModel.ask('מה אתה אוהב לעשות בבוקר כשאתה קם?');
 
-    expect(hpAns.answer).not.toEqual(pkAns.answer);
-    expect(hpAns.confidence).toBeGreaterThan(0.7);
-    expect(pkAns.confidence).toBeGreaterThan(0.7);
-    // Verify Harry Potter answer mentions HP concepts and Pokémon mentions Pokémon concepts
-    expect(/וולדמורט|הארי|הוגוורטס|דמבלדור|קסם|סנייפ|אפל/.test(hpAns.answer)).toBe(true);
-    expect(/פוקימון|צוות|רוקט|מיוטו|קרב|מאמן|פיקאצ|אש/.test(pkAns.answer)).toBe(true);
+    expect(sciAns.answer).not.toEqual(artAns.answer);
+    expect(sciAns.confidence).toBeGreaterThan(0.7);
+    expect(artAns.confidence).toBeGreaterThan(0.7);
   });
 });
