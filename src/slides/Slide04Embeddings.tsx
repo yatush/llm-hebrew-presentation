@@ -120,7 +120,7 @@ export const Slide04Embeddings: React.FC = () => {
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">שלב 2 בתהליך</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            מפת המילים: מילים דומות גרות קרוב! 🌌
+            מפת הטוקנים: טוקנים דומים גרים קרוב! 🌌
           </h2>
         </div>
 
@@ -162,8 +162,9 @@ export const Slide04Embeddings: React.FC = () => {
       </div>
 
       <p className="text-lg text-slate-300 max-w-4xl">
-        אחרי שהמילים הפכו למספרים, המודל ממקם כל מילה על <strong className="text-emerald-300">מפת משמעות (Embeddings)</strong>.
-        לחצו על כל מילה במפה כדי לראות מי ה"שכנות" הכי קרובות שלה!
+        אחרי שהטוקנים (מילים או חלקי מילים) הפכו למספרים, המודל ממקם כל טוקן על{' '}
+        <strong className="text-emerald-300">מפת משמעות (Embeddings)</strong>.
+        לחצו על כל טוקן במפה כדי לראות מי ה"שכנים" הכי קרובים שלו!
       </p>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -237,7 +238,7 @@ export const Slide04Embeddings: React.FC = () => {
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
                 <Compass className="w-3.5 h-3.5 text-emerald-300" />
-                <span>מילה נבחרת</span>
+                <span>טוקן נבחר</span>
               </span>
               <span className={`text-xs font-bold ${CLUSTER_COLORS[selected.cluster].label}`}>
                 שכונת {CLUSTER_COLORS[selected.cluster].name}
@@ -255,7 +256,7 @@ export const Slide04Embeddings: React.FC = () => {
             </div>
 
             <div className="space-y-2 pt-1">
-              <div className="text-xs font-bold text-slate-300">המילים הכי קרובות במפה:</div>
+              <div className="text-xs font-bold text-slate-300">הטוקנים הכי קרובים במפה:</div>
               {neighbors.map((n) => (
                 <button
                   key={n.word}

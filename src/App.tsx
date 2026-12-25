@@ -45,8 +45,8 @@ const SLIDES: SlideMeta[] = [
   },
   {
     id: 'embeddings',
-    title: 'שלב 2: מפת המילים (Embeddings)',
-    shortTitle: 'מפת המילים',
+    title: 'שלב 2: מפת הטוקנים (Embeddings)',
+    shortTitle: 'מפת הטוקנים',
     mood: 'discovery',
     showMysteryCheckIn: true,
     presenterNote:
