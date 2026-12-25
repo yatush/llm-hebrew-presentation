@@ -150,6 +150,181 @@ const QKVYouTubeBridge: React.FC = () => {
   );
 };
 
+const SameWordTwoMeaningsLab: React.FC = () => {
+  const [layer, setLayer] = useState<0 | 1 | 2>(0);
+
+  const layerMeta = [
+    {
+      id: 0 as const,
+      label: 'קומה 0: מילון + מיקום',
+      summary:
+        'בכניסה, שני העותקים של "תפס" שולפים בדיוק את אותו וקטור בסיסי מהמילון הקבוע — ההבדל היחיד ביניהם כרגע הוא המיקום במשפט (#2 מול #6).',
+      copy1: {
+        bars: [
+          { name: 'פיזי / חפץ', val: 45, color: 'bg-amber-400' },
+          { name: 'מחשבה / הבנה', val: 45, color: 'bg-violet-400' },
+          { name: 'מיקום במשפט', val: 20, color: 'bg-cyan-400' },
+        ],
+        tag: 'K (תג): פעולה כללית • מיקום #2',
+        note: 'עדיין לא דיברה עם "הכלב" ו"כדור"',
+      },
+      copy2: {
+        bars: [
+          { name: 'פיזי / חפץ', val: 45, color: 'bg-amber-400' },
+          { name: 'מחשבה / הבנה', val: 45, color: 'bg-violet-400' },
+          { name: 'מיקום במשפט', val: 80, color: 'bg-cyan-400' },
+        ],
+        tag: 'K (תג): פעולה כללית • מיקום #6',
+        note: 'עדיין לא דיברה עם "הילד" ו"הרעיון"',
+      },
+    },
+    {
+      id: 1 as const,
+      label: 'קומה 1: חצי הקשב (Attention)',
+      summary:
+        'שני העותקים עוברים דרך אותן מטריצות משותפות W_Q, W_K, W_V — אבל כל עותק שולח חצים לשכנים שלו ומתעדכן מקומית!',
+      copy1: {
+        bars: [
+          { name: 'פיזי / חפץ', val: 92, color: 'bg-amber-400' },
+          { name: 'מחשבה / הבנה', val: 12, color: 'bg-violet-400' },
+          { name: 'מיקום במשפט', val: 20, color: 'bg-cyan-400' },
+        ],
+        tag: 'חצים אל: "הכלב" + "כדור"',
+        note: 'הווקטור הזמני זז לכיוון תפיסה פיזית!',
+      },
+      copy2: {
+        bars: [
+          { name: 'פיזי / חפץ', val: 10, color: 'bg-amber-400' },
+          { name: 'מחשבה / הבנה', val: 94, color: 'bg-violet-400' },
+          { name: 'מיקום במשפט', val: 80, color: 'bg-cyan-400' },
+        ],
+        tag: 'חצים אל: "הילד" + "הרעיון"',
+        note: 'הווקטור הזמני זז לכיוון הבנה שכלית!',
+      },
+    },
+    {
+      id: 2 as const,
+      label: 'קומה 2: תגים (Q, K, V) שונים לגמרי!',
+      summary:
+        'בקומה 2 שניהם מוכפלים שוב ב-W_Q, W_K, W_V המשותפות — ומכיוון שהווקטור הזמני שלהם שונה, נוצרים להם תגים ושאלות שונים לחלוטין! (המילון הקבוע לא השתנה בכלל.)',
+      copy1: {
+        bars: [
+          { name: 'פיזי / חפץ', val: 96, color: 'bg-amber-400' },
+          { name: 'מחשבה / הבנה', val: 8, color: 'bg-violet-400' },
+          { name: 'מיקום במשפט', val: 20, color: 'bg-cyan-400' },
+        ],
+        tag: 'K חדש: "תפיסה פיזית של חפץ"',
+        note: 'המילה "תפס" #1 = לתפוס כדור ביד/בפה',
+      },
+      copy2: {
+        bars: [
+          { name: 'פיזי / חפץ', val: 7, color: 'bg-amber-400' },
+          { name: 'מחשבה / הבנה', val: 97, color: 'bg-violet-400' },
+          { name: 'מיקום במשפט', val: 80, color: 'bg-cyan-400' },
+        ],
+        tag: 'K חדש: "הבנה של רעיון"',
+        note: 'המילה "תפס" #2 = להבין רעיון בראש',
+      },
+    },
+  ];
+
+  const cur = layerMeta[layer];
+
+  return (
+    <div className="space-y-3.5">
+      {/* Sentence Banner */}
+      <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div className="text-sm md:text-base font-black text-white flex flex-wrap items-center gap-1.5">
+          <span className="text-xs font-bold text-slate-400 ml-1">משפט אחד, אותה מילה פעמיים:</span>
+          <span>"הכלב</span>
+          <span className="px-2 py-0.5 rounded-lg bg-amber-500/25 border border-amber-400 text-amber-200">תפס (#2)</span>
+          <span>כדור, והילד</span>
+          <span className="px-2 py-0.5 rounded-lg bg-violet-500/25 border border-violet-400 text-violet-200">תפס (#6)</span>
+          <span>את הרעיון"</span>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {layerMeta.map((l) => (
+            <button
+              key={l.id}
+              onClick={() => {
+                soundEngine.playPop();
+                setLayer(l.id);
+              }}
+              className={`px-3 py-1 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                layer === l.id
+                  ? 'bg-cyan-600 border-cyan-300 text-white shadow'
+                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Shared W_Q, W_K, W_V Formula Callout */}
+      <div className="px-3.5 py-2 rounded-xl bg-cyan-950/40 border border-cyan-500/35 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-cyan-100 font-bold">
+          המטריצות <code className="text-amber-300 font-mono" dir="ltr">W_Q, W_K, W_V</code> משותפות לכל המילים בקומה — אבל כל מופע מכפיל בהן את <strong>הווקטור הזמני שלו</strong>:
+        </span>
+        <code className="font-mono text-amber-300 font-bold" dir="ltr">
+          Q_i = x_i · W_Q &nbsp;|&nbsp; K_i = x_i · W_K
+        </code>
+      </div>
+
+      {/* Side-by-Side Comparison of Copy #1 vs Copy #2 */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {[
+          {
+            title: 'עותק #1: "תפס" (מיקום 2 — ליד הכלב והכדור)',
+            accent: 'border-amber-400/50 bg-amber-950/20',
+            badge: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
+            data: cur.copy1,
+          },
+          {
+            title: 'עותק #2: "תפס" (מיקום 6 — ליד הילד והרעיון)',
+            accent: 'border-violet-400/50 bg-violet-950/20',
+            badge: 'bg-violet-500/20 text-violet-200 border-violet-400/40',
+            data: cur.copy2,
+          },
+        ].map((card) => (
+          <div key={card.title} className={`p-4 rounded-2xl border space-y-3 ${card.accent}`}>
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-black text-sm text-white">{card.title}</div>
+            </div>
+
+            <div className="space-y-2">
+              {card.data.bars.map((b) => (
+                <div key={b.name} className="flex items-center gap-2 text-xs">
+                  <span className="w-28 text-slate-300 font-bold">{b.name}</span>
+                  <div className="flex-1 h-4 rounded-md bg-slate-900 border border-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full ${b.color} transition-all duration-500`}
+                      style={{ width: `${b.val}%` }}
+                    />
+                  </div>
+                  <span className="w-9 text-left font-mono text-slate-200 font-bold">{b.val}%</span>
+                </div>
+              ))}
+            </div>
+
+            <div className={`px-3 py-1.5 rounded-xl border text-xs font-extrabold ${card.badge}`}>
+              {card.data.tag}
+            </div>
+            <div className="text-xs text-slate-300 font-semibold">{card.data.note}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Bottom Summary */}
+      <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/35 text-xs md:text-sm font-bold text-emerald-100">
+        {cur.summary}
+      </div>
+    </div>
+  );
+};
+
 interface StoryRiddle {
   id: string;
   tabLabel: string;
@@ -490,6 +665,11 @@ export const Slide05Attention: React.FC = () => {
                 id: 'youtube',
                 label: 'הסוד של Q, K, V (כמו חיפוש ביוטיוב!)',
                 content: <QKVYouTubeBridge />,
+              },
+              {
+                id: 'sameword',
+                label: 'אותה מילה פעמיים? (איך Q, K, V משתנים בין קומות)',
+                content: <SameWordTwoMeaningsLab />,
               },
               {
                 id: 'multihead',
