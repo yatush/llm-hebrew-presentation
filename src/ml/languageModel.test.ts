@@ -33,9 +33,12 @@ describe('NeuralLanguageModel Live Training & Divergence', () => {
     const hpModel = new NeuralLanguageModel(hpData.sentences, 101, 600);
     const pkModel = new NeuralLanguageModel(pkData.sentences, 202, 600);
 
-    // Epoch 0: both untrained (low confidence)
+    // Epoch 0: both untrained (low confidence + zero spoilers!)
     const hp0 = hpModel.ask('מי האויב הכי מסוכן?');
+    const pk0 = pkModel.ask('מי האויב הכי מסוכן?');
     expect(hp0.confidence).toBeLessThan(0.1);
+    expect(/פוטר|הארי|הוגוורטס|פוקימון|פיקאצ|פוריגון/.test(hp0.answer)).toBe(false);
+    expect(/פוטר|הארי|הוגוורטס|פוקימון|פיקאצ|פוריגון/.test(pk0.answer)).toBe(false);
 
     // Train both models
     hpModel.totalSteps = 3000;

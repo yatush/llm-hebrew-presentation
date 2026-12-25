@@ -92,6 +92,51 @@ function mulberry32(seed: number) {
   };
 }
 
+const SPOILER_WORDS = /פוטר|הארי|הוגוורטס|וולדמורט|דמבלדור|הרמיוני|פוקימון|פוקימונים|פיקאצ|פוכדור|פוקדור|פוריגון|מיוטו|אש\b/i;
+
+const GENERIC_HEBREW_WORDS = [
+  'של', 'את', 'הוא', 'היא', 'על', 'עם', 'גם', 'לא', 'כן', 'יש', 'אין',
+  'בית', 'דרך', 'יום', 'זמן', 'מקום', 'גדול', 'קטן', 'אחד', 'שני', 'עוד',
+  'פעם', 'אולי', 'כמו', 'אבל', 'היה', 'להיות', 'שם', 'כאן', 'אחר', 'חדש',
+];
+
+const HEBREW_LETTERS = 'אבגדהוזחטיכלמנסעפצקרשת';
+
+function generateUntrainedGibberish(rng: () => number): string {
+  // Pure random Hebrew letter/syllable noise (Epoch 0 — knows ZERO words!)
+  const wordCount = 5 + Math.floor(rng() * 4);
+  const parts: string[] = [];
+  for (let w = 0; w < wordCount; w++) {
+    const len = 2 + Math.floor(rng() * 4);
+    let s = '';
+    for (let i = 0; i < len; i++) {
+      s += HEBREW_LETTERS[Math.floor(rng() * HEBREW_LETTERS.length)];
+    }
+    if (rng() < 0.25) s += '?!';
+    parts.push(s);
+  }
+  return parts.join(' ') + '...';
+}
+
+function generateEarlyBabble(rng: () => number): string {
+  // Stage 1 (~15%): Mix of broken letters and generic Hebrew glue words (zero spoilers!)
+  const count = 6 + Math.floor(rng() * 4);
+  const parts: string[] = [];
+  for (let i = 0; i < count; i++) {
+    if (rng() < 0.55) {
+      parts.push(GENERIC_HEBREW_WORDS[Math.floor(rng() * GENERIC_HEBREW_WORDS.length)]);
+    } else {
+      const len = 2 + Math.floor(rng() * 3);
+      let s = '';
+      for (let j = 0; j < len; j++) {
+        s += HEBREW_LETTERS[Math.floor(rng() * HEBREW_LETTERS.length)];
+      }
+      parts.push(s);
+    }
+  }
+  return parts.join(' ') + '...';
+}
+
 export class NeuralLanguageModel {
   readonly vocab: Vocabulary;
   readonly sentences: string[];
@@ -529,20 +574,31 @@ export class NeuralLanguageModel {
 
   /**
    * Answer a Hebrew question strictly using what the model has learned so far.
-   * Evolves authentically from Epoch 0 gibberish -> early hints -> fluent domain answers!
+   * Evolves authentically from Epoch 0 pure letter gibberish -> early broken babble -> subtle hints -> fluent domain answers!
    */
   ask(question: string, temperature = 0.7): QAResult {
     const prog = this.progress;
 
-    // Stage 0 (Untrained — Epoch 0): Pure comical random gibberish!
-    if (prog < 0.06 || this.seenSentenceCount < 10) {
-      const gen = this.generate(question, 12, 1.5);
+    // Stage 0 (0% — Slide 1): Pure untrained letter/syllable gibberish (knows ZERO words, ZERO spoilers!)
+    if (prog < 0.08 || this.seenSentenceCount < 10) {
       return {
         question,
-        answer: gen.generatedText,
+        answer: generateUntrainedGibberish(this.rng),
         activatedConcepts: [],
         evidenceSentence: 'המודל עדיין לא התאמן כלל — המשקולות אקראיות לחלוטין!',
-        confidence: 0.02,
+        confidence: 0.01,
+        progressAtAsk: prog,
+      };
+    }
+
+    // Stage 1 (8%–24% — Slide 2): Broken Hebrew filler words + gibberish fragments (still no spoilers!)
+    if (prog < 0.24) {
+      return {
+        question,
+        answer: generateEarlyBabble(this.rng),
+        activatedConcepts: [],
+        evidenceSentence: 'המודל רק התחיל לקרוא מילים בסיסיות בעברית.',
+        confidence: 0.12,
         progressAtAsk: prog,
       };
     }
@@ -587,6 +643,11 @@ export class NeuralLanguageModel {
       const wordLen = this.sentences[i].split(' ').length;
       if (wordLen >= 10 && wordLen <= 26) score *= 1.15;
 
+      // During early-mid mystery slides (24%–55%), prefer non-spoiler sentences so kids have to deduce the world!
+      if (prog < 0.58 && SPOILER_WORDS.test(this.sentences[i])) {
+        score *= 0.25;
+      }
+
       if (score > 0.2) {
         scored.push({ idx: i, score, matched });
       }
@@ -594,25 +655,26 @@ export class NeuralLanguageModel {
 
     scored.sort((a, b) => b.score - a.score);
 
-    // Early training (10% - 40%): Mix partial learned phrases with neural babble so progression is dramatic!
-    if (prog < 0.42) {
-      const topSent = scored[0] ? this.sentences[scored[0].idx] : this.sentences[Math.floor(this.rng() * this.seenSentenceCount)];
-      const words = tokenizeHebrew(topSent);
-      const keepCount = Math.max(3, Math.floor(words.length * (0.25 + prog)));
+    // Stage 2 (24%–44% — Slide 3): Short clumsy phrases with first subtle hints (redacting direct title spoilers)
+    if (prog < 0.44) {
+      const topSent = scored[0]
+        ? this.sentences[scored[0].idx]
+        : this.sentences[Math.floor(this.rng() * this.seenSentenceCount)];
+      const words = tokenizeHebrew(topSent).filter((w) => !SPOILER_WORDS.test(w));
+      const keepCount = Math.max(4, Math.min(8, Math.floor(words.length * 0.45)));
       const partial = words.slice(0, keepCount);
-      const gen = this.generate(partial.slice(-2).join(' '), 6, 1.15);
-      const mixed = formatHebrewTokens(partial) + ' ' + gen.generatedText;
+      const glue = GENERIC_HEBREW_WORDS[Math.floor(this.rng() * GENERIC_HEBREW_WORDS.length)];
       return {
         question,
-        answer: mixed.trim() + '...',
-        activatedConcepts: (scored[0]?.matched ?? []).slice(0, 4),
+        answer: `${formatHebrewTokens(partial)}... ${glue}...`,
+        activatedConcepts: (scored[0]?.matched ?? []).slice(0, 3),
         evidenceSentence: topSent,
-        confidence: Number((0.15 + prog * 0.6).toFixed(2)),
+        confidence: Number((0.2 + prog * 0.5).toFixed(2)),
         progressAtAsk: prog,
       };
     }
 
-    // Mid-to-Full training (45% - 100%): Pick top contrasting sentences using temperature-controlled selection
+    // Stage 3 (44%–100% — Slides 4–9): Increasingly fluent & vivid answers
     const topPool = scored.slice(0, Math.max(1, Math.min(5, Math.ceil(temperature * 3))));
     const chosen = topPool[Math.floor(Math.random() * topPool.length)] ?? {
       idx: Math.floor(this.rng() * this.seenSentenceCount),
@@ -623,21 +685,19 @@ export class NeuralLanguageModel {
     const primarySent = this.sentences[chosen.idx];
     let answer = primarySent;
 
-    // For high progress (>= 75%), optionally append a second complementary sentence for richer finale answers
     if (prog >= 0.75 && scored.length > 1) {
       const second = scored.find((s) => s.idx !== chosen.idx && Math.abs(s.idx - chosen.idx) > 2);
       if (second && primarySent.length < 130) {
         answer = `${primarySent} ${this.sentences[second.idx]}`;
       }
-    } else if (prog < 0.7) {
-      // Mid-stage slightly truncated / still learning polish
+    } else if (prog < 0.62) {
+      // Mid-stage (Slide 4): ~11 words, warm clues without giving the full paragraph yet
       const words = primarySent.split(' ');
-      if (words.length > 14) {
-        answer = words.slice(0, 14).join(' ') + '...';
+      if (words.length > 11) {
+        answer = words.slice(0, 11).join(' ') + '...';
       }
     }
 
-    // Extract top distinctive vocabulary words from the chosen sentence
     const distinctive = Array.from(this.sentenceStems[chosen.idx] ?? []).slice(0, 6);
 
     return {
