@@ -67,44 +67,76 @@ const QKVYouTubeBridge: React.FC = () => {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {queries.map((item, idx) => (
-          <button
-            key={item.q}
-            onClick={() => {
-              soundEngine.playPop();
-              setQueryIdx(idx);
-            }}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
-              queryIdx === idx
-                ? 'bg-violet-600 border-violet-300 text-white shadow'
-                : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span>Query: {item.q}</span>
-          </button>
-        ))}
+      <div className="space-y-2">
+        <div className="text-xs font-extrabold text-violet-300">
+          1. בחרו את שאלת החיפוש — <span className="font-mono">Query (Q)</span>:
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {queries.map((item, idx) => (
+            <button
+              key={item.q}
+              onClick={() => {
+                soundEngine.playPop();
+                setQueryIdx(idx);
+              }}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                queryIdx === idx
+                  ? 'bg-violet-600 border-violet-300 text-white shadow'
+                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Q: {item.q}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="space-y-2.5 p-4 rounded-2xl bg-slate-950/90 border border-slate-800">
+        {/* Explicit Column Headers for K, Q·K (%), and V */}
+        <div className="grid grid-cols-12 gap-3 pb-2 border-b border-slate-800 text-[11px] font-extrabold">
+          <div className="col-span-5 text-cyan-300">2. תגית זיהוי — Key (K)</div>
+          <div className="col-span-4 text-amber-300 text-center">התאמה: softmax(Q · Kᵀ / √d_k)</div>
+          <div className="col-span-3 text-emerald-300 text-left">3. תוכן שנשאב — Value (V)</div>
+        </div>
+
         {keys.map((item, i) => (
-          <div key={item.k} className="flex items-center gap-3">
-            <div className="flex-1 text-xs md:text-sm font-semibold text-cyan-200">{item.k}</div>
-            <div className="w-28 h-5 rounded-lg bg-slate-800 overflow-hidden">
-              <div
-                className="h-full bg-gradient-to-l from-violet-500 to-cyan-400 transition-all duration-500"
-                style={{ width: `${cur.scores[i]}%` }}
-              />
+          <div key={item.k} className="grid grid-cols-12 gap-3 items-center">
+            <div className="col-span-5 flex items-center gap-2 text-xs md:text-sm font-semibold text-cyan-200">
+              <span className="px-1.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-cyan-300 font-mono text-[11px] font-black shrink-0">
+                K{i + 1}
+              </span>
+              <span>{item.k}</span>
             </div>
-            <span className="w-10 text-left font-mono text-xs font-bold text-amber-300">{cur.scores[i]}%</span>
-            <span className="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-300 hidden sm:inline">
-              {item.v}
-            </span>
+            <div className="col-span-4 flex items-center gap-2">
+              <div className="flex-1 h-5 rounded-lg bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-l from-violet-500 to-cyan-400 transition-all duration-500"
+                  style={{ width: `${cur.scores[i]}%` }}
+                />
+              </div>
+              <span className="w-10 text-left font-mono text-xs font-black text-amber-300">{cur.scores[i]}%</span>
+            </div>
+            <div className="col-span-3 flex items-center justify-end gap-1.5">
+              <span className="text-xs px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 font-semibold">
+                {item.v}
+              </span>
+              <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-mono text-[11px] font-black shrink-0">
+                V{i + 1}
+              </span>
+            </div>
           </div>
         ))}
-        <div className="pt-2 border-t border-slate-800 text-xs text-emerald-300 font-bold">
-          תוצאת החיבור: {cur.result}
+
+        {/* Weighted Output Blend Formula */}
+        <div className="pt-2.5 border-t border-slate-800 space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-extrabold text-emerald-300">תוצאת הערבוב המשוקלל (Attention Output):</span>
+            <code className="font-mono text-cyan-200 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700" dir="ltr">
+              {cur.scores[0]}%·V1 + {cur.scores[1]}%·V2 + {cur.scores[2]}%·V3
+            </code>
+          </div>
+          <div className="text-xs text-amber-200 font-bold">{cur.result}</div>
         </div>
       </div>
 
