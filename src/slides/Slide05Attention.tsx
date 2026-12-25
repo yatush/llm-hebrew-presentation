@@ -233,7 +233,7 @@ const SOLUTION_LINKS: Record<
 export const Slide05Attention: React.FC = () => {
   const [beat, setBeat] = useState(0);
   const [solIdx, setSolIdx] = useState(2); // Default on Beat 1: "תפס"
-  const [buildStep, setBuildStep] = useState<1 | 2 | 3>(3);
+  const [buildStep, setBuildStep] = useState<1 | 2 | 3>(1);
   const [isAnimatingBuild, setIsAnimatingBuild] = useState(false);
 
   const [riddleIdx, setRiddleIdx] = useState(0);
@@ -260,17 +260,17 @@ export const Slide05Attention: React.FC = () => {
   const activeOpt = pickB ? riddle.optB : riddle.optA;
   const words = [...riddle.baseWords, activeOpt.word];
 
-  // Trigger smooth 1 -> 2 -> 3 build animation when entering Beat 1 or pressing Play
+  // Manual play button if teacher wants to watch 1 -> 2 -> 3 automatically
   const playBuildSequence = () => {
     setBuildStep(1);
     setIsAnimatingBuild(true);
   };
 
+  // Never auto-play when entering Beat 1; always start calmly on Step 1
   useEffect(() => {
+    setIsAnimatingBuild(false);
     if (beat === 1) {
-      playBuildSequence();
-    } else {
-      setIsAnimatingBuild(false);
+      setBuildStep(1);
     }
   }, [beat]);
 
@@ -293,29 +293,57 @@ export const Slide05Attention: React.FC = () => {
     }
   }, [isAnimatingBuild, buildStep]);
 
-  // Presenter clicker / keyboard stepping through the 3 beats
+  const stepForward = () => {
+    setIsAnimatingBuild(false);
+    if (beat === 1 && buildStep < 3) {
+      soundEngine.playPop();
+      setBuildStep((s) => (s + 1) as 1 | 2 | 3);
+      return true;
+    }
+    if (beat < BEATS.length - 1) {
+      soundEngine.playPop();
+      setBeat((b) => b + 1);
+      return true;
+    }
+    return false;
+  };
+
+  const stepBackward = () => {
+    setIsAnimatingBuild(false);
+    if (beat === 1 && buildStep > 1) {
+      soundEngine.playPop();
+      setBuildStep((s) => (s - 1) as 1 | 2 | 3);
+      return true;
+    }
+    if (beat > 0) {
+      soundEngine.playPop();
+      setBeat((b) => b - 1);
+      return true;
+    }
+    return false;
+  };
+
+  // Presenter clicker / keyboard stepping through beats & Beat 1 sub-steps manually
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
       if (e.key === ' ' || e.key === 'ArrowLeft' || e.key === 'PageDown') {
-        if (beat < BEATS.length - 1) {
+        if ((beat === 1 && buildStep < 3) || beat < BEATS.length - 1) {
           e.preventDefault();
-          soundEngine.playPop();
-          setBeat((b) => b + 1);
+          stepForward();
         }
       } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
-        if (beat > 0) {
+        if ((beat === 1 && buildStep > 1) || beat > 0) {
           e.preventDefault();
-          soundEngine.playPop();
-          setBeat((b) => b - 1);
+          stepBackward();
         }
       }
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [beat]);
+  }, [beat, buildStep]);
 
   // Measure Beat 1 word centers
   useLayoutEffect(() => {
@@ -890,10 +918,7 @@ export const Slide05Attention: React.FC = () => {
       {/* Bottom Beat Navigation Bar */}
       <div className="flex items-center justify-between gap-4 pt-1 z-10">
         <button
-          onClick={() => {
-            soundEngine.playPop();
-            setBeat((b) => Math.max(0, b - 1));
-          }}
+          onClick={() => stepBackward()}
           disabled={beat === 0}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-30 text-slate-200 text-sm font-bold border border-slate-700 transition cursor-pointer shrink-0"
         >
@@ -909,13 +934,18 @@ export const Slide05Attention: React.FC = () => {
 
         {beat < BEATS.length - 1 ? (
           <button
-            onClick={() => {
-              soundEngine.playPop();
-              setBeat((b) => b + 1);
-            }}
+            onClick={() => stepForward()}
             className="inline-flex items-center gap-1.5 px-5 py-2 rounded-2xl bg-gradient-to-l from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-sm font-black shadow-lg transition hover:scale-105 cursor-pointer shrink-0"
           >
-            <span>{beat === 0 ? 'איך בונים את הקשרים?' : 'דוגמה חיה: חידת "הוא"'}</span>
+            <span>
+              {beat === 0
+                ? 'איך בונים את הקשרים?'
+                : buildStep === 1
+                ? 'צעד 2: שאלה + חצים'
+                : buildStep === 2
+                ? 'צעד 3: עדכון המשמעות'
+                : 'דוגמה חיה: חידת "הוא"'}
+            </span>
             <ChevronLeft className="w-4 h-4" />
           </button>
         ) : (
