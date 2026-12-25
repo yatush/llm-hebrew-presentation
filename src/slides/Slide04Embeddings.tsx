@@ -174,7 +174,8 @@ export const Slide04Embeddings: React.FC = () => {
   const [selected, setSelected] = useState<TokenPoint>(TOKEN_POINTS[0]);
   const [mode, setMode] = useState<'explore' | 'gender' | 'math'>('explore');
   const [expIdx, setExpIdx] = useState(0);
-  const [animStep, setAnimStep] = useState<0 | 1 | 2>(0); // 0=start, 1=measure ref arrow, 2=land on target!
+  // 0 = measure arrow on ref pair, 1 = LIFT & CARRY that exact arrow onto startPt!, 2 = glide star along arrow to resPt!
+  const [animStep, setAnimStep] = useState<0 | 1 | 2>(0);
 
   const byToken = new Map(TOKEN_POINTS.map((p) => [p.token, p]));
   const exp = VECTOR_EXPERIMENTS[expIdx];
@@ -183,18 +184,18 @@ export const Slide04Embeddings: React.FC = () => {
   const refToPt = byToken.get(exp.refTo)!;
   const resPt = byToken.get(exp.resultToken)!;
 
-  // Auto-play the 3-step vector arithmetic glide whenever we enter 'math' mode or change experiment!
+  // Auto-play: 0 (measure) -> 1 (pick up & carry arrow onto startPt!) -> 2 (land on result!)
   useEffect(() => {
     if (mode !== 'math') return;
     setAnimStep(0);
     const t1 = window.setTimeout(() => {
       soundEngine.playPop();
       setAnimStep(1);
-    }, 850);
+    }, 950);
     const t2 = window.setTimeout(() => {
       soundEngine.playPop();
       setAnimStep(2);
-    }, 1900);
+    }, 2150);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -204,12 +205,22 @@ export const Slide04Embeddings: React.FC = () => {
   const replayAnimation = () => {
     soundEngine.playPop();
     setAnimStep(0);
-    window.setTimeout(() => setAnimStep(1), 750);
+    window.setTimeout(() => {
+      soundEngine.playPop();
+      setAnimStep(1);
+    }, 900);
     window.setTimeout(() => {
       soundEngine.playPop();
       setAnimStep(2);
-    }, 1700);
+    }, 2050);
   };
+
+  // Vector delta (the "piece" we pick up and move!)
+  const dx = refToPt.x - refFromPt.x;
+  const dy = refToPt.y - refFromPt.y;
+  // Carrying translation: at step 0 the arrow sits at refFromPt; at step >= 1 it slides smoothly to startPt!
+  const carryX = animStep >= 1 ? startPt.x - refFromPt.x : 0;
+  const carryY = animStep >= 1 ? startPt.y - refFromPt.y : 0;
 
   const neighbors = TOKEN_POINTS.filter((w) => w.token !== selected.token)
     .map((w) => ({ ...w, similarity: Math.max(12, Math.round(100 - dist(selected, w) * 1.6)) }))
@@ -328,6 +339,23 @@ export const Slide04Embeddings: React.FC = () => {
               </filter>
             </defs>
 
+            {/* Kid-friendly X / Y Coordinate Grid (like Battleship / מפת משבצות!) */}
+            {[20, 40, 60, 80].map((v) => (
+              <g key={`grid-${v}`}>
+                <line x1={v} y1={6} x2={v} y2={94} stroke="rgba(148,163,184,0.12)" strokeWidth="0.35" strokeDasharray="1.5 1.5" />
+                <line x1={6} y1={v} x2={94} y2={v} stroke="rgba(148,163,184,0.12)" strokeWidth="0.35" strokeDasharray="1.5 1.5" />
+              </g>
+            ))}
+            {/* X & Y Axes with simple arrows and labels */}
+            <line x1={6} y1={94} x2={96} y2={94} stroke="rgba(148,163,184,0.45)" strokeWidth="0.6" />
+            <line x1={6} y1={94} x2={6} y2={4} stroke="rgba(148,163,184,0.45)" strokeWidth="0.6" />
+            <text x={50} y={98.8} textAnchor="middle" fill="#94a3b8" fontSize="2.7" fontWeight="700">
+              ציר X (ימינה / שמאלה): זכר ←————→ נקבה
+            </text>
+            <text x={3.2} y={50} textAnchor="middle" fill="#94a3b8" fontSize="2.7" fontWeight="700" transform="rotate(-90 3.2 50)">
+              ציר Y (נושא / שכונה)
+            </text>
+
             {/* 4 Clean Cluster Halos + Labels */}
             <circle cx="22" cy="30" r="15" fill="rgba(52,211,153,0.08)" />
             <text x="22" y="12" textAnchor="middle" fill="#34d399" fontSize="3.2" fontWeight="700">שכונת בעלי חיים</text>
@@ -371,53 +399,79 @@ export const Slide04Embeddings: React.FC = () => {
                 );
               })}
 
-            {/* MODE 3: Animated Vector Addition & Subtraction! */}
+            {/* MODE 3: PICK UP THE ARROW PIECE & CARRY IT ONTO THE NEW WORD! */}
             {mode === 'math' && (
               <g>
-                {/* Reference vector (the difference being extracted: refFrom -> refTo) */}
-                {animStep >= 1 && (
-                  <g>
-                    <line
-                      x1={refFromPt.x}
-                      y1={refFromPt.y}
-                      x2={refToPt.x}
-                      y2={refToPt.y}
-                      stroke="#22d3ee"
-                      strokeWidth="1.4"
-                      strokeDasharray="2 1"
-                      filter="url(#glowNode)"
-                    />
-                    <circle cx={refToPt.x} cy={refToPt.y} r="4.2" fill="#22d3ee" opacity="0.28" />
-                  </g>
-                )}
-
-                {/* Applied jump vector (start -> result) */}
-                {animStep >= 2 && (
-                  <g>
-                    <line
-                      x1={startPt.x}
-                      y1={startPt.y}
-                      x2={resPt.x}
-                      y2={resPt.y}
-                      stroke="#fbbf24"
-                      strokeWidth="1.6"
-                      filter="url(#glowNode)"
-                    />
-                    <circle cx={resPt.x} cy={resPt.y} r="6.5" fill="#fbbf24" opacity="0.3" />
-                  </g>
-                )}
-
-                {/* Smoothly gliding golden comet moving from startPt -> resPt! */}
-                <circle
-                  cx={cometX}
-                  cy={cometY}
-                  r="3.8"
-                  fill="#fbbf24"
-                  stroke="#ffffff"
-                  strokeWidth="0.8"
-                  filter="url(#glowNode)"
-                  style={{ transition: 'cx 0.9s cubic-bezier(0.22, 1, 0.36, 1), cy 0.9s cubic-bezier(0.22, 1, 0.36, 1)' }}
+                {/* Ghost outline of where we measured the jump piece originally (refFrom -> refTo) */}
+                <line
+                  x1={refFromPt.x}
+                  y1={refFromPt.y}
+                  x2={refToPt.x}
+                  y2={refToPt.y}
+                  stroke="#22d3ee"
+                  strokeWidth="1.0"
+                  strokeDasharray="1.8 1.2"
+                  opacity="0.55"
                 />
+
+                {/* THE MOVING ARROW PIECE ("החתיכה של המעבר") — physically lifts off refFrom->refTo and slides onto startPt! */}
+                <g
+                  style={{
+                    transform: `translate(${carryX}px, ${carryY}px)`,
+                    transition: 'transform 1.0s cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                >
+                  <line
+                    x1={refFromPt.x}
+                    y1={refFromPt.y}
+                    x2={refFromPt.x + dx}
+                    y2={refFromPt.y + dy}
+                    stroke="#fbbf24"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    filter="url(#glowNode)"
+                  />
+                  {/* Arrowhead dot */}
+                  <circle cx={refFromPt.x + dx} cy={refFromPt.y + dy} r="1.8" fill="#fbbf24" stroke="#fff" strokeWidth="0.5" />
+                  {/* Floating badge showing exact X-step jump */}
+                  <rect
+                    x={refFromPt.x + dx / 2 - 9}
+                    y={refFromPt.y + dy / 2 - 6.5}
+                    width="18"
+                    height="4.6"
+                    rx="1.5"
+                    fill="#0f172a"
+                    stroke="#fbbf24"
+                    strokeWidth="0.45"
+                  />
+                  <text
+                    x={refFromPt.x + dx / 2}
+                    y={refFromPt.y + dy / 2 - 3.3}
+                    textAnchor="middle"
+                    fill="#fbbf24"
+                    fontSize="2.5"
+                    fontWeight="800"
+                  >
+                    {dx > 0 ? `+${dx} צעדים ימינה` : `${dx} צעדים שמאלה`}
+                  </text>
+                </g>
+
+                {/* Celebratory glow + gliding star landing on resPt at step 2 */}
+                {animStep >= 2 && (
+                  <circle cx={resPt.x} cy={resPt.y} r="6.8" fill="#34d399" opacity="0.32" />
+                )}
+                {animStep >= 1 && (
+                  <circle
+                    cx={cometX}
+                    cy={cometY}
+                    r="3.2"
+                    fill="#34d399"
+                    stroke="#ffffff"
+                    strokeWidth="0.8"
+                    filter="url(#glowNode)"
+                    style={{ transition: 'cx 0.85s cubic-bezier(0.22, 1, 0.36, 1), cy 0.85s cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  />
+                )}
               </g>
             )}
 
