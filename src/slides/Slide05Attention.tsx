@@ -123,9 +123,9 @@ export const Slide05Attention: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">שלב 3 — הקסם האמיתי</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">שלב 4 — לחבר את החוטים</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            קשב (Attention): למי המילה מקשיבה? 👀
+            להבין את ההקשר: למי המילה מתכוונת? 🔦
           </h2>
         </div>
 

@@ -118,9 +118,9 @@ export const Slide04Embeddings: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">שלב 2 בתהליך</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">שלב 3 — להבין משמעות</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            מפת הטוקנים: טוקנים דומים גרים קרוב! 🌌
+            קשרים בין רעיונות: דברים דומים גרים קרוב! 🗺️
           </h2>
         </div>
 

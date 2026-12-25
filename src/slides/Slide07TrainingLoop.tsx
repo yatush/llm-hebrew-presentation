@@ -117,9 +117,9 @@ export const Slide07TrainingLoop: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">שלב 5 — איך המוח לומד?</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">שלב 7 — איך הופכים לחכמים?</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            לולאת האימון: טועים, מתקנים, ומחכימים! 🔁
+            ללמוד מטעויות: ככה המוח מתאמן ומשתפר! 🎯
           </h2>
         </div>
 

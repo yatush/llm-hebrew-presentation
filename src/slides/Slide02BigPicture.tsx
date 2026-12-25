@@ -5,58 +5,58 @@ import { soundEngine } from '../audio/soundEngine';
 const PIPELINE_STEPS = [
   {
     num: 1,
-    icon: '🎲',
-    title: 'משחק הניחוש',
-    role: 'המטרה של כל ה-AI',
-    summary: 'בינה מלאכותית לא "יודעת" תשובות — היא פשוט מנחשת מילה אחת קדימה, שוב ושוב.',
+    icon: '💬',
+    title: 'מציאת המילה הבאה',
+    role: 'הרעיון המרכזי',
+    summary: 'בינה מלאכותית לא "יודעת" תשובות בעל פה — היא פשוט מנסה למצוא מה המילה הבאה הכי הגיונית, מילה אחת בכל פעם.',
     color: 'from-cyan-500/30 to-cyan-950/60 border-cyan-400/50',
   },
   {
     num: 2,
-    icon: '🧩',
-    title: 'טוקנים',
-    role: 'שלב 1: קריאה',
-    summary: 'מחשב מבין רק מספרים — לכן קודם חותכים את המשפט לחתיכות (טוקנים) עם מספר סידורי.',
+    icon: '🔢',
+    title: 'איך מחשב קורא מילים?',
+    role: 'שלב 1: תרגום למספרים',
+    summary: 'מחשב לא יודע לקרוא עברית כמונו — הוא מבין רק מספרים! אז קודם כל מפרקים את המשפט לחתיכות ונותנים לכל חתיכה מספר.',
     color: 'from-violet-500/30 to-violet-950/60 border-violet-400/50',
   },
   {
     num: 3,
-    icon: '🌌',
-    title: 'מפת טוקנים',
+    icon: '🗺️',
+    title: 'קשרים בין רעיונות',
     role: 'שלב 2: משמעות',
-    summary: 'כל מספר הופך לנקודה על מפת משמעות — טוקנים דומים גרים באותה שכונה!',
+    summary: 'איך מחשב יודע ש"כלב" דומה ל"חתול" ו"פיצה" דומה ל"גלידה"? הוא שם רעיונות דומים קרוב אחד לשני על מפה!',
     color: 'from-emerald-500/30 to-emerald-950/60 border-emerald-400/50',
   },
   {
     num: 4,
-    icon: '👀',
-    title: 'קשב (Attention)',
-    role: 'שלב 3: הקשר',
-    summary: 'המילים במשפט "מדברות" ביניהן כדי להבין למי הכוונה (למשל למי שייך "הוא").',
+    icon: '🔦',
+    title: 'להבין את ההקשר',
+    role: 'שלב 3: לחבר חוטים',
+    summary: 'המילים במשפט "מדברות" ביניהן כדי להבין את הכוונה — למשל, למי שייכת המילה "הוא" בתוך משפט ארוך.',
     color: 'from-amber-500/30 to-amber-950/60 border-amber-400/50',
   },
   {
     num: 5,
-    icon: '🧠',
-    title: 'רשת נוירונים',
+    icon: '⚡',
+    title: 'איך מקבלים החלטות?',
     role: 'שלב 4: חשיבה',
-    summary: 'שכבות של "חוגות" (משקולות) שנדלקות ושולפות ידע כדי להחליט מה יבוא בהמשך.',
+    summary: 'המחשב משלב המון רמזים קטנים ביחד (כמו שמש, גשם וחברים) כדי להחליט מה הכי הגיוני להגיד עכשיו.',
     color: 'from-sky-500/30 to-sky-950/60 border-sky-400/50',
   },
   {
     num: 6,
-    icon: '🚀',
-    title: 'הטרנספורמר',
+    icon: '🏭',
+    title: 'איך הכול מתחבר?',
     role: 'שלב 5: המכונה השלמה',
-    summary: 'מחברים את כל התחנות 1–5 למנוע אחד שחוזר על עצמו עשרות פעמים — זו ה-T ב-ChatGPT!',
+    summary: 'מחברים את כל השלבים שראינו לפס ייצור אחד חכם שרץ עשרות פעמים ברצף כדי לדייק את התשובה!',
     color: 'from-pink-500/30 to-pink-950/60 border-pink-400/50',
   },
   {
     num: 7,
-    icon: '🔁',
-    title: 'אימון (Training)',
-    role: 'שלב 6: איך הוא לומד?',
-    summary: 'בהתחלה המכונה מדברת ג׳יבריש! רק אחרי אלפי טעויות ותיקוני משקולות היא לומדת שפה ועולם.',
+    icon: '🎯',
+    title: 'ללמוד מטעויות',
+    role: 'שלב 6: איך הופכים לחכמים?',
+    summary: 'בהתחלה המחשב מדבר שטויות גמורות! רק כשהוא קורא המון טקסטים, טועה ומתקן את עצמו שוב ושוב — הוא לומד לדבר.',
     color: 'from-emerald-500/30 to-teal-950/60 border-teal-400/50',
   },
 ];
@@ -71,10 +71,10 @@ export const Slide02BigPicture: React.FC = () => {
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
             <Map className="w-4 h-4" />
-            <span>מבט על לפני שצוללים פנימה</span>
+            <span>מבט על לפני שמתחילים</span>
           </span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            התמונה הגדולה: איך AI עובד מ-א׳ עד ת׳! 🗺️
+            התמונה הגדולה: איך בינה מלאכותית חושבת? 🗺️
           </h2>
         </div>
         <div className="px-4 py-2 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-xs font-bold text-indigo-200 flex items-center gap-2">
@@ -86,11 +86,11 @@ export const Slide02BigPicture: React.FC = () => {
       {/* Two Big Chapters Banner */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs font-extrabold">
         <div className="md:col-span-9 px-4 py-2 rounded-2xl bg-violet-500/15 border border-violet-400/30 text-violet-200 flex items-center justify-between">
-          <span>⚙️ חלק א׳ (שקופיות 3–8): איך בנוי המוח של הבינה המלאכותית?</span>
-          <span className="text-violet-300/80 hidden sm:inline">משפט נכנס ← מילה הבאה יוצאת</span>
+          <span>⚙️ חלק א׳: איך מחשב מצליח להבין משפט ולמצוא את המילה הבאה?</span>
+          <span className="text-violet-300/80 hidden sm:inline">משפט נכנס ← תשובה יוצאת</span>
         </div>
         <div className="md:col-span-3 px-4 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 text-center">
-          <span>🎓 חלק ב׳ (שקופית 9–11): איך הוא לומד + החשיפה!</span>
+          <span>🎓 חלק ב׳: איך הוא לומד + החשיפה!</span>
         </div>
       </div>
 
@@ -111,7 +111,7 @@ export const Slide02BigPicture: React.FC = () => {
                   } ${isSel ? 'scale-105 ring-2 ring-white shadow-xl opacity-100' : 'opacity-75 hover:opacity-100'}`}
                 >
                   <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-950/60 text-slate-300">
-                    תחנה {st.num}
+                    שלב {st.num}
                   </span>
                   <span className="text-3xl">{st.icon}</span>
                   <div className="font-extrabold text-sm text-white leading-tight">{st.title}</div>
@@ -133,7 +133,7 @@ export const Slide02BigPicture: React.FC = () => {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300">
-                תחנה {current.num} מתוך 7 • {current.role}
+                שלב {current.num} מתוך 7 • {current.role}
               </span>
             </div>
             <h3 className="text-xl font-black text-white">{current.title}</h3>
@@ -143,7 +143,7 @@ export const Slide02BigPicture: React.FC = () => {
 
         <div className="flex items-center justify-center gap-2 text-xs font-semibold text-amber-200/90">
           <Sparkles className="w-4 h-4 text-amber-300" />
-          <span>עכשיו נעשה זום-אין לכל תחנה אחת-אחת — ובינתיים שני האורחים המסתוריים שלנו מתאמנים ברקע!</span>
+          <span>עכשיו נצלול לכל שלב אחד-אחד בשפה פשוטה — ובינתיים נבדוק את שני האורחים המסתוריים שלנו!</span>
         </div>
       </div>
     </div>

@@ -237,9 +237,9 @@ export const Slide02NextWord: React.FC = () => {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">הסוד הראשון</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">שלב 1 — הרעיון המרכזי</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            משחק הניחוש: מילה אחת בכל פעם! 🎲
+            מציאת המילה הבאה: מילה אחת בכל פעם! 💬
           </h2>
         </div>
 

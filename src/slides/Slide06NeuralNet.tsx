@@ -188,10 +188,10 @@ export const Slide06NeuralNet: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-cyan-300">
-            שלב 4 — איך המוח הדיגיטלי מחליט?
+            שלב 5 — משלבים רמזים להחלטה (רשת נוירונים)
           </span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-0.5">
-            רשת נוירונים חיה: 5 קלטים ← 4 החלטות! 🧠
+            איך מוח דיגיטלי מקבל החלטות? ⚡
           </h2>
         </div>
 

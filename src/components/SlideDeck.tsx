@@ -30,14 +30,14 @@ export interface SlideMeta {
 }
 
 const BIG_MAP_STAGES = [
-  { label: '1. ניחוש', slideIdx: 2 },
-  { label: '2. טוקנים', slideIdx: 3 },
-  { label: '3. מפה', slideIdx: 4 },
-  { label: '4. קשב', slideIdx: 5 },
-  { label: '5. נוירונים', slideIdx: 6 },
-  { label: '6. טרנספורמר', slideIdx: 7 },
-  { label: '7. אימון', slideIdx: 8 },
-  { label: '🎭 חשיפה', slideIdx: 9 },
+  { label: '1. המילה הבאה', slideIdx: 2 },
+  { label: '2. איך קוראים?', slideIdx: 3 },
+  { label: '3. קשרים בין רעיונות', slideIdx: 4 },
+  { label: '4. להבין הקשר', slideIdx: 5 },
+  { label: '5. קבלת החלטות', slideIdx: 6 },
+  { label: '6. הכול מתחבר', slideIdx: 7 },
+  { label: '7. ללמוד מטעויות', slideIdx: 8 },
+  { label: '🎭 חשיפה!', slideIdx: 9 },
 ];
 
 interface SlideDeckProps {

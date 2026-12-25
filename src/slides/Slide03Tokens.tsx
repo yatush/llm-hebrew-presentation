@@ -104,9 +104,9 @@ export const Slide03Tokens: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-violet-300">שלב 1 בתהליך</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-violet-300">שלב 2 — תרגום למספרים</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            טוקנים: איך מחשב בכלל קורא מילים? 🧩
+            איך מחשב בכלל קורא מילים? (טוקנים) 🔢
           </h2>
         </div>
 

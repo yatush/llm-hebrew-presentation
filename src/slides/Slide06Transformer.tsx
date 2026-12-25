@@ -202,9 +202,9 @@ export const Slide06Transformer: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-pink-300">שלב 5 — מחברים את כל החלקים!</span>
+          <span className="text-xs font-extrabold uppercase tracking-wider text-pink-300">שלב 6 — מחברים את כל החלקים!</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            הטרנספורמר: מסע של משפט ב-5 תחנות! 🚀
+            איך הכול עובד יחד כמכונה אחת? (טרנספורמר) 🏭
           </h2>
         </div>
 

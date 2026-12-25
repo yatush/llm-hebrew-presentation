@@ -149,13 +149,13 @@ export const Slide01Intro: React.FC = () => {
         </div>
       </div>
 
-      {/* Mini Roadmap */}
+      {/* Mini Roadmap — zero scary jargon, 100% kid-friendly human questions! */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { num: '1', label: 'משחק הניחוש', icon: '🎲' },
-          { num: '2', label: 'טוקנים ומפות מילים', icon: '🧩' },
-          { num: '3', label: 'קשב וטרנספורמר', icon: '⚡' },
-          { num: '4', label: 'החשיפה הגדולה!', icon: '🎭' },
+          { num: '1', label: 'איך מוצאים את המילה הבאה?', icon: '💬' },
+          { num: '2', label: 'איך מחשב קורא ומבין רעיונות?', icon: '🗺️' },
+          { num: '3', label: 'איך מוח דיגיטלי מחליט ולומד?', icon: '🧠' },
+          { num: '4', label: 'פיצוח התעלומה!', icon: '🎭' },
         ].map((step) => (
           <div
             key={step.num}
