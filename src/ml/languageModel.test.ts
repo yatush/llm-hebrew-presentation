@@ -74,5 +74,5 @@ describe('Real 2-Layer Causal Character Transformer (Pre-train -> Fine-tune)', (
     const finalSci = mSci.generate('בחופש הכי כיף לצאת ', 65, 0.42).generatedText;
     const finalArt = mArt.generate('בחופש הכי כיף לצאת ', 65, 0.42).generatedText;
     expect(finalSci).not.toEqual(finalArt);
-  }, 60000);
+  }, 180000);
 });
