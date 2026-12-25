@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Compass, Sparkles, ArrowLeftRight, Play, Plus, Minus } from 'lucide-react';
+import { Compass, Sparkles, ArrowLeftRight, ArrowUpDown, Play, Plus, Minus } from 'lucide-react';
 import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
 import { soundEngine } from '../audio/soundEngine';
 
@@ -7,45 +7,48 @@ interface TokenPoint {
   token: string;
   x: number;
   y: number;
-  cluster: 'animals' | 'food' | 'royal' | 'parts';
+  cluster: 'royal' | 'family' | 'animals' | 'parts';
   emoji: string;
   vec: [number, number, number];
 }
 
+// 100% mathematically consistent 2D semantic grid:
+// - Moving RIGHT by +20 (dy = 0): ALWAYS Male -> Female!
+// - Moving UP by 22 (dx = 0): ALWAYS Young -> Adult!
 const TOKEN_POINTS: TokenPoint[] = [
-  // Animals (top-left) — Male on left, Female shifted right by +14
-  { token: 'כלב', x: 14, y: 22, cluster: 'animals', emoji: '🐶', vec: [0.88, 0.22, -0.41] },
-  { token: 'כלבה', x: 28, y: 24, cluster: 'animals', emoji: '🐕', vec: [0.89, 0.25, +0.44] },
-  { token: 'חתול', x: 16, y: 36, cluster: 'animals', emoji: '🐱', vec: [0.84, 0.29, -0.38] },
-  { token: 'חתולה', x: 30, y: 38, cluster: 'animals', emoji: '🐈', vec: [0.85, 0.31, +0.46] },
+  // Royalty (top-left)
+  { token: 'מלך', x: 18, y: 22, cluster: 'royal', emoji: '👑', vec: [0.18, 0.85, 0.90] },
+  { token: 'מלכה', x: 38, y: 22, cluster: 'royal', emoji: '👸', vec: [0.88, 0.85, 0.90] },
+  { token: 'נסיך', x: 18, y: 44, cluster: 'royal', emoji: '🤴', vec: [0.18, 0.25, 0.90] },
+  { token: 'נסיכה', x: 38, y: 44, cluster: 'royal', emoji: '👑', vec: [0.88, 0.25, 0.90] },
 
-  // Food (top-right)
-  { token: 'פיצה', x: 70, y: 20, cluster: 'food', emoji: '🍕', vec: [-0.62, 0.88, 0.12] },
-  { token: 'גלידה', x: 84, y: 24, cluster: 'food', emoji: '🍦', vec: [-0.58, 0.85, 0.21] },
-  { token: 'אבטיח', x: 72, y: 35, cluster: 'food', emoji: '🍉', vec: [-0.66, 0.79, 0.16] },
-  { token: 'עוגה', x: 86, y: 37, cluster: 'food', emoji: '🍰', vec: [-0.55, 0.83, 0.25] },
+  // Family (top-right) — EXACT SAME +20 horizontal & -22 vertical!
+  { token: 'אבא', x: 64, y: 22, cluster: 'family', emoji: '👨', vec: [0.18, 0.85, 0.20] },
+  { token: 'אמא', x: 84, y: 22, cluster: 'family', emoji: '👩', vec: [0.88, 0.85, 0.20] },
+  { token: 'ילד', x: 64, y: 44, cluster: 'family', emoji: '👦', vec: [0.18, 0.25, 0.20] },
+  { token: 'ילדה', x: 84, y: 44, cluster: 'family', emoji: '👧', vec: [0.88, 0.25, 0.20] },
 
-  // Royalty (bottom-left) — EXACT SAME +14 shift from Male to Female!
-  { token: 'מלך', x: 14, y: 69, cluster: 'royal', emoji: '👑', vec: [0.12, -0.78, -0.42] },
-  { token: 'מלכה', x: 28, y: 71, cluster: 'royal', emoji: '👸', vec: [0.14, -0.75, +0.45] },
-  { token: 'נסיך', x: 16, y: 84, cluster: 'royal', emoji: '🤴', vec: [0.09, -0.82, -0.39] },
-  { token: 'נסיכה', x: 30, y: 86, cluster: 'royal', emoji: '👑', vec: [0.11, -0.79, +0.47] },
+  // Animals (bottom-left) — EXACT SAME +20 horizontal & -18 vertical!
+  { token: 'אריה', x: 18, y: 69, cluster: 'animals', emoji: '🦁', vec: [0.18, 0.80, -0.70] },
+  { token: 'לביאה', x: 38, y: 69, cluster: 'animals', emoji: '🦁', vec: [0.88, 0.80, -0.70] },
+  { token: 'גור', x: 18, y: 87, cluster: 'animals', emoji: '🐶', vec: [0.18, 0.20, -0.70] },
+  { token: 'גורה', x: 38, y: 87, cluster: 'animals', emoji: '🐕', vec: [0.88, 0.20, -0.70] },
 
-  // Subword Tokens (bottom-right)
-  { token: '־ים', x: 70, y: 69, cluster: 'parts', emoji: '🧩', vec: [-0.21, -0.44, -0.92] },
-  { token: '־ות', x: 84, y: 71, cluster: 'parts', emoji: '🧩', vec: [-0.19, -0.41, +0.88] },
-  { token: 'ה־', x: 71, y: 84, cluster: 'parts', emoji: '🧩', vec: [-0.26, -0.48, -0.75] },
-  { token: 'ו־', x: 85, y: 86, cluster: 'parts', emoji: '🧩', vec: [-0.24, -0.46, -0.71] },
+  // Subword Suffix Tokens (bottom-right) — EXACT SAME +20 horizontal!
+  { token: '־ים', x: 64, y: 76, cluster: 'parts', emoji: '🧩', vec: [0.18, 0.50, -0.95] },
+  { token: '־ות', x: 84, y: 76, cluster: 'parts', emoji: '🧩', vec: [0.88, 0.50, -0.95] },
 ];
 
 interface VectorExperiment {
   id: string;
   label: string;
+  axis: 'x' | 'y';
   startToken: string;
   refFrom: string;
   refTo: string;
   resultToken: string;
   formulaParts: { base: string; minus: string; plus: string; res: string };
+  badgeText: string;
   step1Text: string;
   step2Text: string;
   step3Text: string;
@@ -54,55 +57,86 @@ interface VectorExperiment {
 const VECTOR_EXPERIMENTS: VectorExperiment[] = [
   {
     id: 'king-queen',
-    label: '👑 מלך − זכר + נקבה = 👸 מלכה',
+    label: '➡️ ימינה (זכר ← נקבה): מלך → מלכה',
+    axis: 'x',
     startToken: 'מלך',
-    refFrom: 'כלב',
-    refTo: 'כלבה',
+    refFrom: 'ילד',
+    refTo: 'ילדה',
     resultToken: 'מלכה',
-    formulaParts: { base: 'מלך', minus: 'כלב', plus: 'כלבה', res: 'מלכה' },
-    step1Text: 'מתחילים בנקודה של "מלך" במפה.',
-    step2Text: 'לוקחים את החץ שמפריד בין "כלב" ל"כלבה" (כיוון זכר ← נקבה).',
-    step3Text: 'מחברים את אותו החץ אל "מלך" — והנקודה נוחתת בדיוק על "מלכה"! 🎉',
+    formulaParts: { base: 'מלך', minus: 'ילד', plus: 'ילדה', res: 'מלכה' },
+    badgeText: '+20 צעדים ימינה ➡️',
+    step1Text: 'מודדים את המעבר האופקי מ"ילד" אל "ילדה" (+20 ימינה).',
+    step2Text: 'מרימים בדיוק את אותה החתיכה ומניחים אותה על "מלך"!',
+    step3Text: 'הנקודה גולשת בדיוק ימינה ונוחתת בול על "מלכה"! 🎉',
   },
   {
-    id: 'princess-prince',
-    label: '👑 נסיכה − נקבה + זכר = 🤴 נסיך',
-    startToken: 'נסיכה',
-    refFrom: 'חתולה',
-    refTo: 'חתול',
-    resultToken: 'נסיך',
-    formulaParts: { base: 'נסיכה', minus: 'חתולה', plus: 'חתול', res: 'נסיך' },
-    step1Text: 'מתחילים בנקודה של "נסיכה" במפה.',
-    step2Text: 'לוקחים את החץ ההפוך — מ"חתולה" ל"חתול" (נקבה ← זכר).',
-    step3Text: 'מזיזים את "נסיכה" באותו כיוון — ונוחתים בדיוק על "נסיך"! 🎉',
+    id: 'prince-king',
+    label: '⬆️ למעלה (צעיר ← מבוגר): נסיך → מלך',
+    axis: 'y',
+    startToken: 'נסיך',
+    refFrom: 'ילד',
+    refTo: 'אבא',
+    resultToken: 'מלך',
+    formulaParts: { base: 'נסיך', minus: 'ילד', plus: 'אבא', res: 'מלך' },
+    badgeText: '+22 צעדים למעלה ⬆️',
+    step1Text: 'מודדים את המעבר האנכי מ"ילד" למעלה אל "אבא" (צעיר ← מבוגר).',
+    step2Text: 'מרימים את אותה החתיכה האנכית ומניחים אותה על "נסיך"!',
+    step3Text: 'הנקודה עולה ישר למעלה ונוחתת בדיוק על "מלך"! 🎉',
+  },
+  {
+    id: 'mom-girl',
+    label: '⬇️ למטה (מבוגר ← צעיר): אמא → ילדה',
+    axis: 'y',
+    startToken: 'אמא',
+    refFrom: 'מלכה',
+    refTo: 'נסיכה',
+    resultToken: 'ילדה',
+    formulaParts: { base: 'אמא', minus: 'מלכה', plus: 'נסיכה', res: 'ילדה' },
+    badgeText: '+22 צעדים למטה ⬇️',
+    step1Text: 'מודדים את המעבר האנכי ההפוך מ"מלכה" למטה אל "נסיכה".',
+    step2Text: 'מרימים את אותה החתיכה ומניחים אותה על "אמא"!',
+    step3Text: 'הנקודה יורדת ישר למטה ונוחתת בדיוק על "ילדה"! 🎉',
   },
   {
     id: 'suffix-jump',
-    label: '🧩 ־ים − זכר + נקבה = 🧩 ־ות',
+    label: '➡️ ימינה על טוקן סיומת: ־ים → ־ות',
+    axis: 'x',
     startToken: '־ים',
-    refFrom: 'מלך',
-    refTo: 'מלכה',
+    refFrom: 'אבא',
+    refTo: 'אמא',
     resultToken: '־ות',
-    formulaParts: { base: '־ים', minus: 'מלך', plus: 'מלכה', res: '־ות' },
-    step1Text: 'מתחילים בטוקן של סיומת רבים זכר: "־ים".',
-    step2Text: 'מעתיקים את החץ שמחבר בין "מלך" ל"מלכה"!',
-    step3Text: 'אותו חץ בדיוק לוקח אותנו מ-"־ים" אל הטוקן "־ות"! 🎉',
+    formulaParts: { base: '־ים', minus: 'אבא', plus: 'אמא', res: '־ות' },
+    badgeText: '+20 צעדים ימינה ➡️',
+    step1Text: 'מודדים את המעבר מ"אבא" אל "אמא" (+20 ימינה).',
+    step2Text: 'מעבירים בדיוק את אותו החץ אל טוקן הסיומת "־ים"!',
+    step3Text: 'אפילו על סיומות — אותו חץ בדיוק מביא אותנו ל-"־ות"! 🎉',
   },
 ];
 
 const GENDER_PAIRS: Array<[string, string]> = [
-  ['כלב', 'כלבה'],
-  ['חתול', 'חתולה'],
   ['מלך', 'מלכה'],
   ['נסיך', 'נסיכה'],
+  ['אבא', 'אמא'],
+  ['ילד', 'ילדה'],
+  ['אריה', 'לביאה'],
+  ['גור', 'גורה'],
   ['־ים', '־ות'],
 ];
 
+const AGE_PAIRS: Array<[string, string]> = [
+  ['נסיך', 'מלך'],
+  ['נסיכה', 'מלכה'],
+  ['ילד', 'אבא'],
+  ['ילדה', 'אמא'],
+  ['גור', 'אריה'],
+  ['גורה', 'לביאה'],
+];
+
 const CLUSTER_COLORS: Record<TokenPoint['cluster'], { dot: string; label: string; name: string }> = {
-  animals: { dot: '#34d399', label: 'text-emerald-300', name: 'בעלי חיים' },
-  food: { dot: '#fbbf24', label: 'text-amber-300', name: 'אוכל' },
   royal: { dot: '#c084fc', label: 'text-violet-300', name: 'מלוכה' },
-  parts: { dot: '#38bdf8', label: 'text-sky-300', name: 'חלקי מילים (טוקנים)' },
+  family: { dot: '#fbbf24', label: 'text-amber-300', name: 'משפחה' },
+  animals: { dot: '#34d399', label: 'text-emerald-300', name: 'בעלי חיים' },
+  parts: { dot: '#38bdf8', label: 'text-sky-300', name: 'טוקנים (סיומות)' },
 };
 
 function dist(a: TokenPoint, b: TokenPoint) {
@@ -172,9 +206,8 @@ const PositionalEncodingVisual: React.FC = () => {
 
 export const Slide04Embeddings: React.FC = () => {
   const [selected, setSelected] = useState<TokenPoint>(TOKEN_POINTS[0]);
-  const [mode, setMode] = useState<'explore' | 'gender' | 'math'>('explore');
+  const [mode, setMode] = useState<'explore' | 'gender' | 'age' | 'math'>('math');
   const [expIdx, setExpIdx] = useState(0);
-  // 0 = measure arrow on ref pair, 1 = LIFT & CARRY that exact arrow onto startPt!, 2 = glide star along arrow to resPt!
   const [animStep, setAnimStep] = useState<0 | 1 | 2>(0);
 
   const byToken = new Map(TOKEN_POINTS.map((p) => [p.token, p]));
@@ -184,7 +217,6 @@ export const Slide04Embeddings: React.FC = () => {
   const refToPt = byToken.get(exp.refTo)!;
   const resPt = byToken.get(exp.resultToken)!;
 
-  // Auto-play: 0 (measure) -> 1 (pick up & carry arrow onto startPt!) -> 2 (land on result!)
   useEffect(() => {
     if (mode !== 'math') return;
     setAnimStep(0);
@@ -215,15 +247,14 @@ export const Slide04Embeddings: React.FC = () => {
     }, 2050);
   };
 
-  // Vector delta (the "piece" we pick up and move!)
   const dx = refToPt.x - refFromPt.x;
   const dy = refToPt.y - refFromPt.y;
-  // Carrying translation: at step 0 the arrow sits at refFromPt; at step >= 1 it slides smoothly to startPt!
   const carryX = animStep >= 1 ? startPt.x - refFromPt.x : 0;
   const carryY = animStep >= 1 ? startPt.y - refFromPt.y : 0;
 
-  const neighbors = TOKEN_POINTS.filter((w) => w.token !== selected.token)
-    .map((w) => ({ ...w, similarity: Math.max(12, Math.round(100 - dist(selected, w) * 1.6)) }))
+  // Neighbors inside the same cluster (never jumping weirdly across clusters)
+  const neighbors = TOKEN_POINTS.filter((w) => w.token !== selected.token && w.cluster === selected.cluster)
+    .map((w) => ({ ...w, similarity: Math.max(45, Math.round(100 - dist(selected, w) * 1.4)) }))
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, 3);
 
@@ -236,13 +267,13 @@ export const Slide04Embeddings: React.FC = () => {
         <div>
           <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">שלב 3 — להבין משמעות</span>
           <h2 className="text-3xl md:text-5xl font-black text-white mt-1">
-            קשרים בין רעיונות: טוקנים דומים גרים קרוב! 🗺️
+            קשרים בין רעיונות: מפת משבצות דו-ממדית! 🗺️
           </h2>
         </div>
 
         <DeepDiveDrawer
           title="איך משמעות נשמרת במספרים? (Embeddings ו-Positional Encoding)"
-          subtitle="איך המחשב עושה חשבון עם משמעות: מלך − זכר + נקבה = מלכה!"
+          subtitle="במפה שלנו יש 2 כיוונים (מין וגיל) — ב-AI אמיתי יש אלפי כיוונים במקביל!"
           tabs={[
             {
               id: 'arithmetic',
@@ -250,8 +281,8 @@ export const Slide04Embeddings: React.FC = () => {
               content: (
                 <div className="space-y-4">
                   <p className="text-sm text-slate-300">
-                    במפה על המסך ראינו 2 ממדים, אבל ב-AI אמיתי לכל טוקן יש <strong>אלפי ממדים</strong>!
-                    כל כיוון במפה מייצג רעיון — למשל כיוון של <strong>זכר ← נקבה</strong>, או <strong>יחיד ← רבים</strong>!
+                    כאן ראינו 2 צירים בלבד: <strong>ימינה/שמאלה (זכר/נקבה)</strong> ו<strong>למעלה/למטה (צעיר/מבוגר)</strong>.
+                    במודל שפה אמיתי יש <strong>4,096 עד 12,288 צירים</strong> — ציר לגודל, ציר לרגש, ציר לזמן עבר/עתיד, ציר למדינה/בירה!
                   </p>
                   <div className="p-3.5 rounded-xl bg-slate-950/90 border border-slate-700 font-mono text-center text-cyan-300 text-sm" dir="ltr">
                     CosineSimilarity(A, B) = (A · B) / (‖A‖ × ‖B‖)
@@ -274,15 +305,16 @@ export const Slide04Embeddings: React.FC = () => {
           <button
             onClick={() => {
               soundEngine.playPop();
-              setMode('explore');
+              setMode('math');
             }}
-            className={`px-4 py-2 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
-              mode === 'explore'
-                ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow-lg'
-                : 'bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-700'
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
+              mode === 'math'
+                ? 'bg-gradient-to-l from-violet-500 to-cyan-500 text-white border-cyan-300 shadow-lg'
+                : 'bg-slate-800/90 text-cyan-300 border-cyan-400/40 hover:bg-slate-700'
             }`}
           >
-            🧭 חקירת שכונות
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>✨ מרימים חץ ומעבירים!</span>
           </button>
           <button
             onClick={() => {
@@ -296,21 +328,34 @@ export const Slide04Embeddings: React.FC = () => {
             }`}
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>קשר זכר ↔ נקבה</span>
+            <span>ציר X: זכר ↔ נקבה</span>
           </button>
           <button
             onClick={() => {
               soundEngine.playPop();
-              setMode('math');
+              setMode('age');
             }}
             className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
-              mode === 'math'
-                ? 'bg-gradient-to-l from-violet-500 to-cyan-500 text-white border-cyan-300 shadow-lg'
-                : 'bg-slate-800/90 text-cyan-300 border-cyan-400/40 hover:bg-slate-700'
+              mode === 'age'
+                ? 'bg-emerald-400 text-slate-950 border-emerald-200 shadow-lg'
+                : 'bg-slate-800/90 text-emerald-300 border-emerald-400/40 hover:bg-slate-700'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>✨ חיבור והפרדה באנימציה!</span>
+            <ArrowUpDown className="w-3.5 h-3.5" />
+            <span>ציר Y: צעיר ↕ מבוגר</span>
+          </button>
+          <button
+            onClick={() => {
+              soundEngine.playPop();
+              setMode('explore');
+            }}
+            className={`px-4 py-2 rounded-2xl text-xs font-extrabold border transition cursor-pointer ${
+              mode === 'explore'
+                ? 'bg-indigo-500 text-white border-indigo-300 shadow-lg'
+                : 'bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-700'
+            }`}
+          >
+            🧭 חקירת שכונות
           </button>
         </div>
 
@@ -326,12 +371,12 @@ export const Slide04Embeddings: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Interactive Animated 2D Token Map */}
+        {/* Interactive 2D Semantic Grid */}
         <div className="lg:col-span-2 glass-card-bright rounded-3xl p-4 border-emerald-500/30 relative">
-          <svg viewBox="0 0 100 100" className="w-full h-[310px] md:h-[345px]">
+          <svg viewBox="0 0 100 102" className="w-full h-[315px] md:h-[350px]">
             <defs>
               <filter id="glowNode">
-                <feGaussianBlur stdDeviation="1.6" result="blur" />
+                <feGaussianBlur stdDeviation="1.4" result="blur" />
                 <feMerge>
                   <feMergeNode in="blur" />
                   <feMergeNode in="SourceGraphic" />
@@ -339,37 +384,38 @@ export const Slide04Embeddings: React.FC = () => {
               </filter>
             </defs>
 
-            {/* Kid-friendly X / Y Coordinate Grid (like Battleship / מפת משבצות!) */}
+            {/* Battleship-style X / Y Grid */}
             {[20, 40, 60, 80].map((v) => (
               <g key={`grid-${v}`}>
                 <line x1={v} y1={6} x2={v} y2={94} stroke="rgba(148,163,184,0.12)" strokeWidth="0.35" strokeDasharray="1.5 1.5" />
-                <line x1={6} y1={v} x2={94} y2={v} stroke="rgba(148,163,184,0.12)" strokeWidth="0.35" strokeDasharray="1.5 1.5" />
+                <line x1={7} y1={v} x2={95} y2={v} stroke="rgba(148,163,184,0.12)" strokeWidth="0.35" strokeDasharray="1.5 1.5" />
               </g>
             ))}
-            {/* X & Y Axes with simple arrows and labels */}
-            <line x1={6} y1={94} x2={96} y2={94} stroke="rgba(148,163,184,0.45)" strokeWidth="0.6" />
-            <line x1={6} y1={94} x2={6} y2={4} stroke="rgba(148,163,184,0.45)" strokeWidth="0.6" />
-            <text x={50} y={98.8} textAnchor="middle" fill="#94a3b8" fontSize="2.7" fontWeight="700">
-              ציר X (ימינה / שמאלה): זכר ←————→ נקבה
+
+            {/* X & Y Axes with 100% consistent labels! */}
+            <line x1={7} y1={94} x2={96} y2={94} stroke="rgba(148,163,184,0.5)" strokeWidth="0.6" />
+            <line x1={7} y1={94} x2={7} y2={4} stroke="rgba(148,163,184,0.5)" strokeWidth="0.6" />
+            <text x={52} y={99.5} textAnchor="middle" fill="#fbbf24" fontSize="2.8" fontWeight="800">
+              ציר X (ימינה): זכר —————→ נקבה
             </text>
-            <text x={3.2} y={50} textAnchor="middle" fill="#94a3b8" fontSize="2.7" fontWeight="700" transform="rotate(-90 3.2 50)">
-              ציר Y (נושא / שכונה)
+            <text x={3.2} y={50} textAnchor="middle" fill="#34d399" fontSize="2.8" fontWeight="800" transform="rotate(-90 3.2 50)">
+              ציר Y (למעלה): צעיר / קטן —————→ מבוגר / גדול
             </text>
 
             {/* 4 Clean Cluster Halos + Labels */}
-            <circle cx="22" cy="30" r="15" fill="rgba(52,211,153,0.08)" />
-            <text x="22" y="12" textAnchor="middle" fill="#34d399" fontSize="3.2" fontWeight="700">שכונת בעלי חיים</text>
+            <rect x="10" y="12" width="36" height="38" rx="6" fill="rgba(192,132,252,0.07)" stroke="rgba(192,132,252,0.2)" strokeWidth="0.35" />
+            <text x="28" y="10" textAnchor="middle" fill="#c084fc" fontSize="3.1" fontWeight="800">שכונת מלוכה</text>
 
-            <circle cx="78" cy="29" r="15" fill="rgba(251,191,36,0.08)" />
-            <text x="78" y="12" textAnchor="middle" fill="#fbbf24" fontSize="3.2" fontWeight="700">שכונת אוכל</text>
+            <rect x="56" y="12" width="36" height="38" rx="6" fill="rgba(251,191,36,0.07)" stroke="rgba(251,191,36,0.2)" strokeWidth="0.35" />
+            <text x="74" y="10" textAnchor="middle" fill="#fbbf24" fontSize="3.1" fontWeight="800">שכונת משפחה</text>
 
-            <circle cx="22" cy="77" r="15" fill="rgba(192,132,252,0.08)" />
-            <text x="22" y="59" textAnchor="middle" fill="#c084fc" fontSize="3.2" fontWeight="700">שכונת מלוכה</text>
+            <rect x="10" y="59" width="36" height="33" rx="6" fill="rgba(52,211,153,0.07)" stroke="rgba(52,211,153,0.2)" strokeWidth="0.35" />
+            <text x="28" y="57" textAnchor="middle" fill="#34d399" fontSize="3.1" fontWeight="800">שכונת בעלי חיים</text>
 
-            <circle cx="78" cy="77" r="15" fill="rgba(56,189,248,0.08)" />
-            <text x="78" y="59" textAnchor="middle" fill="#38bdf8" fontSize="3.2" fontWeight="700">חלקי מילים (טוקנים)</text>
+            <rect x="56" y="64" width="36" height="24" rx="6" fill="rgba(56,189,248,0.07)" stroke="rgba(56,189,248,0.2)" strokeWidth="0.35" />
+            <text x="74" y="62" textAnchor="middle" fill="#38bdf8" fontSize="3.1" fontWeight="800">טוקנים (סיומות)</text>
 
-            {/* MODE 1: Explore — lines to 3 true neighbors */}
+            {/* MODE 1: Explore */}
             {mode === 'explore' &&
               neighbors.map((n) => (
                 <line
@@ -381,11 +427,11 @@ export const Slide04Embeddings: React.FC = () => {
                   stroke={CLUSTER_COLORS[selected.cluster].dot}
                   strokeWidth="0.7"
                   strokeDasharray="1.8 1.2"
-                  opacity={0.8}
+                  opacity={0.85}
                 />
               ))}
 
-            {/* MODE 2: Parallel Male -> Female Vector Arrows */}
+            {/* MODE 2: Horizontal X-Axis (Male -> Female) */}
             {mode === 'gender' &&
               GENDER_PAIRS.map(([m, f]) => {
                 const a = byToken.get(m);
@@ -393,8 +439,22 @@ export const Slide04Embeddings: React.FC = () => {
                 if (!a || !b) return null;
                 return (
                   <g key={`${m}-${f}`}>
-                    <line x1={a.x + 2.5} y1={a.y + 0.3} x2={b.x - 2.8} y2={b.y - 0.3} stroke="#fbbf24" strokeWidth="1.2" />
-                    <circle cx={b.x - 2.6} cy={b.y - 0.3} r="1.2" fill="#fbbf24" />
+                    <line x1={a.x + 2.8} y1={a.y} x2={b.x - 3.2} y2={b.y} stroke="#fbbf24" strokeWidth="1.2" />
+                    <circle cx={b.x - 3.0} cy={b.y} r="1.2" fill="#fbbf24" />
+                  </g>
+                );
+              })}
+
+            {/* MODE 3: Vertical Y-Axis (Young -> Adult) */}
+            {mode === 'age' &&
+              AGE_PAIRS.map(([young, adult]) => {
+                const a = byToken.get(young);
+                const b = byToken.get(adult);
+                if (!a || !b) return null;
+                return (
+                  <g key={`${young}-${adult}`}>
+                    <line x1={a.x} y1={a.y - 3.2} x2={b.x} y2={b.y + 3.2} stroke="#34d399" strokeWidth="1.2" />
+                    <circle cx={b.x} cy={b.y + 3.0} r="1.2" fill="#34d399" />
                   </g>
                 );
               })}
@@ -405,7 +465,8 @@ export const Slide04Embeddings: React.FC = () => {
               const isMathHighlight =
                 mode === 'math' &&
                 (wp.token === exp.startToken ||
-                  (animStep >= 1 && (wp.token === exp.refFrom || wp.token === exp.refTo)) ||
+                  wp.token === exp.refFrom ||
+                  wp.token === exp.refTo ||
                   (animStep >= 2 && wp.token === exp.resultToken));
               const color = CLUSTER_COLORS[wp.cluster].dot;
               return (
@@ -419,22 +480,22 @@ export const Slide04Embeddings: React.FC = () => {
                   className="cursor-pointer"
                 >
                   {(isSel || isMathHighlight) && (
-                    <circle cx={wp.x} cy={wp.y} r="5.5" fill={color} opacity={0.28} />
+                    <circle cx={wp.x} cy={wp.y} r="5.0" fill={color} opacity={0.28} />
                   )}
                   <circle
                     cx={wp.x}
                     cy={wp.y}
-                    r={isSel || isMathHighlight ? 3.2 : 2.2}
+                    r={isSel || isMathHighlight ? 3.0 : 2.1}
                     fill={color}
                     stroke="#0f172a"
                     strokeWidth="0.6"
                   />
                   <text
                     x={wp.x}
-                    y={wp.y - 3.8}
+                    y={wp.y - 3.5}
                     textAnchor="middle"
                     fill={isSel || isMathHighlight ? '#ffffff' : '#cbd5e1'}
-                    fontSize={isSel || isMathHighlight ? '4.1' : '3.2'}
+                    fontSize={isSel || isMathHighlight ? '3.9' : '3.2'}
                     fontWeight={isSel || isMathHighlight ? '800' : '600'}
                   >
                     {wp.token}
@@ -443,9 +504,10 @@ export const Slide04Embeddings: React.FC = () => {
               );
             })}
 
-            {/* MODE 3: Rendered LAST so the moving arrow & badge ALWAYS sit cleanly on top (highest z-index)! */}
+            {/* MODE 4: Rendered LAST (highest z-index!) — Physically Lifting & Carrying Arrow Piece! */}
             {mode === 'math' && (
               <g style={{ pointerEvents: 'none' }}>
+                {/* Ghost reference line */}
                 <line
                   x1={refFromPt.x}
                   y1={refFromPt.y}
@@ -454,9 +516,10 @@ export const Slide04Embeddings: React.FC = () => {
                   stroke="#22d3ee"
                   strokeWidth="1.0"
                   strokeDasharray="1.8 1.2"
-                  opacity="0.55"
+                  opacity="0.6"
                 />
 
+                {/* Moving Arrow Piece (exact horizontal OR exact vertical!) */}
                 <g
                   style={{
                     transform: `translate(${carryX}px, ${carryY}px)`,
@@ -468,47 +531,54 @@ export const Slide04Embeddings: React.FC = () => {
                     y1={refFromPt.y}
                     x2={refFromPt.x + dx}
                     y2={refFromPt.y + dy}
-                    stroke="#fbbf24"
-                    strokeWidth="2.1"
+                    stroke={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
+                    strokeWidth="2.2"
                     strokeLinecap="round"
                     filter="url(#glowNode)"
                   />
-                  <circle cx={refFromPt.x + dx} cy={refFromPt.y + dy} r="1.8" fill="#fbbf24" stroke="#fff" strokeWidth="0.5" />
-                  {/* Badge positioned cleanly BELOW the arrow so it never touches the token labels above! */}
+                  <circle
+                    cx={refFromPt.x + dx}
+                    cy={refFromPt.y + dy}
+                    r="1.9"
+                    fill={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
+                    stroke="#fff"
+                    strokeWidth="0.5"
+                  />
+                  {/* Floating badge positioned cleanly away from node labels */}
                   <rect
-                    x={refFromPt.x + dx / 2 - 11.5}
-                    y={refFromPt.y + dy / 2 + 2.8}
-                    width="23"
+                    x={exp.axis === 'x' ? refFromPt.x + dx / 2 - 12 : refFromPt.x + 3.2}
+                    y={exp.axis === 'x' ? refFromPt.y + 3.2 : refFromPt.y + dy / 2 - 2.6}
+                    width="24"
                     height="5.2"
                     rx="1.8"
                     fill="#0f172a"
                     fillOpacity="0.96"
-                    stroke="#fbbf24"
+                    stroke={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
                     strokeWidth="0.55"
                   />
                   <text
-                    x={refFromPt.x + dx / 2}
-                    y={refFromPt.y + dy / 2 + 6.3}
+                    x={exp.axis === 'x' ? refFromPt.x + dx / 2 : refFromPt.x + 15.2}
+                    y={exp.axis === 'x' ? refFromPt.y + 6.7 : refFromPt.y + dy / 2 + 0.9}
                     textAnchor="middle"
-                    fill="#fbbf24"
-                    fontSize="2.45"
+                    fill={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
+                    fontSize="2.35"
                     fontWeight="800"
                   >
-                    {dx > 0 ? `+${dx} צעדים ימינה` : `${dx} צעדים שמאלה`}
+                    {exp.badgeText}
                   </text>
                 </g>
 
                 {animStep >= 2 && (
-                  <circle cx={resPt.x} cy={resPt.y} r="6.8" fill="#34d399" opacity="0.32" />
+                  <circle cx={resPt.x} cy={resPt.y} r="6.5" fill="#34d399" opacity="0.32" />
                 )}
                 {animStep >= 1 && (
                   <circle
                     cx={cometX}
                     cy={cometY}
                     r="3.2"
-                    fill="#34d399"
-                    stroke="#ffffff"
-                    strokeWidth="0.8"
+                    fill="#ffffff"
+                    stroke={exp.axis === 'x' ? '#fbbf24' : '#34d399'}
+                    strokeWidth="1.2"
                     filter="url(#glowNode)"
                     style={{ transition: 'cx 0.85s cubic-bezier(0.22, 1, 0.36, 1), cy 0.85s cubic-bezier(0.22, 1, 0.36, 1)' }}
                   />
@@ -518,16 +588,16 @@ export const Slide04Embeddings: React.FC = () => {
           </svg>
         </div>
 
-        {/* Right Panel: Switches between Token Inspector & Interactive Vector Math Controls */}
+        {/* Right Panel */}
         <div className="glass-card-bright rounded-3xl p-5 flex flex-col justify-between space-y-4 border-slate-700/80">
           {mode === 'math' ? (
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               <div className="text-xs font-extrabold text-cyan-300 flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-amber-300" />
-                <span>בחרו משוואת רעיונות וצפו בנקודה זזה!</span>
+                <span>נסו מעבר אופקי (ימינה) או אנכי (למעלה/למטה):</span>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 {VECTOR_EXPERIMENTS.map((item, i) => (
                   <button
                     key={item.id}
@@ -535,7 +605,7 @@ export const Slide04Embeddings: React.FC = () => {
                       soundEngine.playPop();
                       setExpIdx(i);
                     }}
-                    className={`w-full text-right px-3.5 py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    className={`w-full text-right px-3 py-2 rounded-xl text-xs font-bold border transition cursor-pointer ${
                       expIdx === i
                         ? 'bg-violet-600/35 border-violet-400 text-white shadow'
                         : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:bg-slate-800'
@@ -546,8 +616,8 @@ export const Slide04Embeddings: React.FC = () => {
                 ))}
               </div>
 
-              {/* Visual Equation Pill */}
-              <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-amber-400/35 flex flex-wrap items-center justify-center gap-1.5 text-sm font-black text-white">
+              {/* Visual Equation */}
+              <div className="p-3 rounded-2xl bg-slate-950/90 border border-amber-400/35 flex flex-wrap items-center justify-center gap-1.5 text-sm font-black text-white">
                 <span className="px-2 py-0.5 rounded-lg bg-violet-500/25 text-violet-200">{exp.formulaParts.base}</span>
                 <Minus className="w-3.5 h-3.5 text-rose-400" />
                 <span className="px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-200">{exp.formulaParts.minus}</span>
@@ -562,7 +632,7 @@ export const Slide04Embeddings: React.FC = () => {
                 {[exp.step1Text, exp.step2Text, exp.step3Text].map((txt, idx) => (
                   <div
                     key={idx}
-                    className={`p-2.5 rounded-xl border transition-all ${
+                    className={`p-2 rounded-xl border transition-all ${
                       animStep >= idx
                         ? 'bg-slate-900/90 border-cyan-500/40 text-white font-semibold'
                         : 'bg-slate-950/40 border-slate-800/50 text-slate-500'
@@ -591,13 +661,13 @@ export const Slide04Embeddings: React.FC = () => {
                 <div>
                   <div className="text-2xl font-black text-white">{selected.token}</div>
                   <div className="text-xs font-mono text-cyan-300 mt-0.5" dir="ltr">
-                    [{selected.vec.join(', ')}, ...]
+                    X={selected.x}, Y={100 - selected.y}
                   </div>
                 </div>
               </div>
 
               <div className="space-y-2 pt-1">
-                <div className="text-xs font-bold text-slate-300">השכנים הכי קרובים במפה:</div>
+                <div className="text-xs font-bold text-slate-300">השכנים הקרובים בשכונה:</div>
                 {neighbors.map((n) => (
                   <button
                     key={n.token}
@@ -623,9 +693,7 @@ export const Slide04Embeddings: React.FC = () => {
           <div className="p-3 rounded-xl bg-amber-950/35 border border-amber-500/30 text-xs text-amber-100 flex items-start gap-2">
             <Sparkles className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
             <span>
-              {mode === 'math'
-                ? 'ככה המחשב עושה "חשבון" עם משמעות — בלי שאף אחד לימד אותו מילון!'
-                : 'לחצו על "✨ חיבור והפרדה באנימציה!" למעלה כדי לראות נקודה ממש זזה על המפה!'}
+              ימינה = מזכר לנקבה, למעלה = מצעיר למבוגר — כל כיוון במפה הוא רעיון אמיתי!
             </span>
           </div>
         </div>
