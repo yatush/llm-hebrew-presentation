@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -22,9 +22,10 @@ import { soundEngine } from '../audio/soundEngine';
 /**
  * Slide 2 — Full-Screen Step-by-Step Story ("התמונה הגדולה").
  *
- * Uses a sentence where BOTH word order AND "הוא" dramatically change the story:
- *   Normal:   "הכלב רדף אחרי החתול והוא ברח אל [ ? ]" -> החתול בורח -> "העץ!"
- *   Reversed: "החתול רדף אחרי הכלב והוא ברח אל [ ? ]" -> הכלב בורח  -> "המלונה!"
+ * Interactive sentence where BOTH gender ("והוא חזר" vs "והיא חזרה") AND animal order
+ * dynamically move the connection arrow across the sentence and flip the next word:
+ *   - "החתולה רדפה אחרי הכלב והוא חזר אל [ ? ]" -> חץ קצר אל "הכלב" (זכר) -> "המלונה!"
+ *   - "החתולה רדפה אחרי הכלב והיא חזרה אל [ ? ]" -> החץ מדלג מעל "הכלב" עד "החתולה" (נקבה) -> "העץ!"
  */
 
 const BEATS = [
@@ -38,8 +39,87 @@ const BEATS = [
 
 export const Slide02BigPicture: React.FC = () => {
   const [beat, setBeat] = useState(0);
-  const [reversed, setReversed] = useState(false);
+  // Default: "החתולה רדפה אחרי הכלב" (chaserIsCat = true) + "והוא חזר" (pronounIsFem = false)
+  const [chaserIsCat, setChaserIsCat] = useState(true);
+  const [pronounIsFem, setPronounIsFem] = useState(false);
   const [activeZone, setActiveZone] = useState<'animals' | 'chase' | 'pointer'>('animals');
+
+  // Refs for pixel-accurate animated SVG arc in Beat 3
+  const sentenceBoxRef = useRef<HTMLDivElement | null>(null);
+  const firstAnimalRef = useRef<HTMLDivElement | null>(null);
+  const secondAnimalRef = useRef<HTMLDivElement | null>(null);
+  const pronounRef = useRef<HTMLDivElement | null>(null);
+
+  const [arcCoords, setArcCoords] = useState<{ startX: number; endX: number; width: number }>({
+    startX: 260,
+    endX: 390,
+    width: 760,
+  });
+  const animArcRef = useRef<{ startX: number; endX: number; width: number }>(arcCoords);
+
+  // Determine whether the pronoun ("והוא"/"והיא") targets the 1st animal (far right, long jump!)
+  // or the 2nd animal (middle, short jump!)
+  const targetsFirstAnimal =
+    (chaserIsCat && pronounIsFem) || (!chaserIsCat && !pronounIsFem);
+
+  // Measure exact pill centers and smoothly tween the SVG arc across the sentence
+  useLayoutEffect(() => {
+    if (beat !== 3) return;
+
+    let rafId = 0;
+    const measureAndAnimate = (animate: boolean) => {
+      const box = sentenceBoxRef.current;
+      const pron = pronounRef.current;
+      const targetEl = targetsFirstAnimal ? firstAnimalRef.current : secondAnimalRef.current;
+      if (!box || !pron || !targetEl) return;
+
+      const boxRect = box.getBoundingClientRect();
+      const pronRect = pron.getBoundingClientRect();
+      const targetRect = targetEl.getBoundingClientRect();
+
+      const nextWidth = Math.max(320, boxRect.width);
+      const nextStartX = pronRect.left + pronRect.width / 2 - boxRect.left;
+      const nextEndX = targetRect.left + targetRect.width / 2 - boxRect.left;
+
+      if (!animate) {
+        const snap = { startX: nextStartX, endX: nextEndX, width: nextWidth };
+        animArcRef.current = snap;
+        setArcCoords(snap);
+        return;
+      }
+
+      const fromStart = animArcRef.current.startX;
+      const fromEnd = animArcRef.current.endX;
+      const t0 = performance.now();
+      const duration = 420;
+
+      const tick = (now: number) => {
+        const p = Math.min(1, (now - t0) / duration);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const cur = {
+          startX: fromStart + (nextStartX - fromStart) * ease,
+          endX: fromEnd + (nextEndX - fromEnd) * ease,
+          width: nextWidth,
+        };
+        animArcRef.current = cur;
+        setArcCoords(cur);
+        if (p < 1) {
+          rafId = requestAnimationFrame(tick);
+        }
+      };
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    // Initial snap on mount of Beat 3, animate on toggles
+    measureAndAnimate(true);
+    const onResize = () => measureAndAnimate(false);
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [beat, chaserIsCat, pronounIsFem, targetsFirstAnimal]);
 
   // Intercept Space / ArrowLeft / ArrowRight so presenter clicker steps through beats naturally
   useEffect(() => {
@@ -65,30 +145,55 @@ export const Slide02BigPicture: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, [beat]);
 
-  const sentenceTokens = reversed
-    ? [
-        { word: 'החתול', num: '207' },
-        { word: 'רדף', num: '519' },
-        { word: 'אחרי', num: '88' },
-        { word: 'הכלב', num: '204' },
-        { word: 'והוא', num: '14' },
-        { word: 'ברח', num: '610' },
-        { word: 'אל', num: '31' },
-      ]
-    : [
-        { word: 'הכלב', num: '204' },
-        { word: 'רדף', num: '519' },
-        { word: 'אחרי', num: '88' },
-        { word: 'החתול', num: '207' },
-        { word: 'והוא', num: '14' },
-        { word: 'ברח', num: '610' },
-        { word: 'אל', num: '31' },
-      ];
+  const firstAnimal = chaserIsCat
+    ? { word: 'החתולה', num: '208', gender: 'נקבה', isFem: true }
+    : { word: 'הכלב', num: '204', gender: 'זכר', isFem: false };
 
-  const flipOrder = () => {
+  const chaseVerb = chaserIsCat
+    ? { word: 'רדפה', num: '520' }
+    : { word: 'רדף', num: '519' };
+
+  const secondAnimal = chaserIsCat
+    ? { word: 'הכלב', num: '204', gender: 'זכר', isFem: false }
+    : { word: 'החתולה', num: '208', gender: 'נקבה', isFem: true };
+
+  const pronounToken = pronounIsFem
+    ? { word: 'והיא', num: '15' }
+    : { word: 'והוא', num: '14' };
+
+  const returnVerb = pronounIsFem
+    ? { word: 'חזרה', num: '613' }
+    : { word: 'חזר', num: '612' };
+
+  const sentenceTokens = [
+    { word: firstAnimal.word, num: firstAnimal.num },
+    { word: chaseVerb.word, num: chaseVerb.num },
+    { word: 'אחרי', num: '88' },
+    { word: secondAnimal.word, num: secondAnimal.num },
+    { word: pronounToken.word, num: pronounToken.num },
+    { word: returnVerb.word, num: returnVerb.num },
+    { word: 'אל', num: '31' },
+  ];
+
+  const toggleGender = () => {
     soundEngine.playPop();
-    setReversed((r) => !r);
+    setPronounIsFem((f) => !f);
   };
+
+  const toggleAnimalsOrder = () => {
+    soundEngine.playPop();
+    setChaserIsCat((c) => !c);
+  };
+
+  const fullSentencePrefix = `${firstAnimal.word} ${chaseVerb.word} אחרי ${secondAnimal.word} ${pronounToken.word} ${returnVerb.word} אל`;
+
+  // Arc geometry for Beat 3
+  const spanPx = Math.abs(arcCoords.endX - arcCoords.startX);
+  const isLongJump = targetsFirstAnimal;
+  const baseY = 62;
+  const peakControlY = isLongJump ? -10 : 16;
+  const midX = (arcCoords.startX + arcCoords.endX) / 2;
+  const labelY = isLongJump ? 15 : 24;
 
   return (
     <div className="w-full h-full min-h-[530px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-indigo-500/30 shadow-2xl px-6 md:px-10 py-4 relative overflow-hidden">
@@ -124,7 +229,8 @@ export const Slide02BigPicture: React.FC = () => {
             onClick={() => {
               soundEngine.playPop();
               setBeat(0);
-              setReversed(false);
+              setChaserIsCat(true);
+              setPronounIsFem(false);
             }}
             className="inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer"
           >
@@ -144,12 +250,14 @@ export const Slide02BigPicture: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-3.5 text-3xl md:text-5xl font-black text-white leading-snug">
-              <span>הכלב</span>
-              <span>רדף</span>
+              <span>{firstAnimal.word}</span>
+              <span>{chaseVerb.word}</span>
               <span>אחרי</span>
-              <span>החתול</span>
-              <span className="text-amber-300 underline decoration-amber-400/60 underline-offset-8">והוא</span>
-              <span>ברח</span>
+              <span>{secondAnimal.word}</span>
+              <span className="text-amber-300 underline decoration-amber-400/60 underline-offset-8">
+                {pronounToken.word}
+              </span>
+              <span>{returnVerb.word}</span>
               <span>אל</span>
               <span className="inline-flex items-center justify-center w-20 h-16 rounded-2xl border-4 border-dashed border-amber-400 bg-amber-500/15 text-amber-300 animate-pulse">
                 ?
@@ -159,7 +267,9 @@ export const Slide02BigPicture: React.FC = () => {
             <p className="text-lg md:text-2xl text-slate-300 font-medium max-w-3xl mx-auto leading-relaxed">
               כל המטרה של בינה מלאכותית היא <strong className="text-white">למצוא את המילה הבאה</strong> — מילה אחת בכל פעם.
               <br />
-              <span className="text-cyan-300 font-bold">בואו נפתח את המכונה ונראה את 4 השלבים שהיא עושה כדי לגלות מה המילה!</span>
+              <span className="text-cyan-300 font-bold">
+                בואו נפתח את המכונה ונראה את 4 השלבים שהיא עושה כדי לגלות מה המילה!
+              </span>
             </p>
           </div>
         )}
@@ -230,27 +340,33 @@ export const Slide02BigPicture: React.FC = () => {
                       <PawPrint className="w-3.5 h-3.5" />
                       <span>אזור החיות והחצר</span>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <span className="px-3.5 py-2 rounded-2xl bg-emerald-500/30 border-2 border-emerald-300 text-white font-black text-lg shadow">
-                        204 = הכלב
+                    <div className="flex flex-col gap-2">
+                      <span className="inline-flex items-center justify-between px-3.5 py-2 rounded-2xl bg-emerald-500/30 border-2 border-emerald-300 text-white font-black text-base shadow">
+                        <span>208 = החתולה</span>
+                        <span className="px-2 py-0.5 rounded-full bg-pink-500/30 border border-pink-300/50 text-pink-100 text-[11px]">
+                          נקבה
+                        </span>
                       </span>
-                      <span className="px-3.5 py-2 rounded-2xl bg-emerald-500/30 border-2 border-emerald-300 text-white font-black text-lg shadow">
-                        207 = החתול
+                      <span className="inline-flex items-center justify-between px-3.5 py-2 rounded-2xl bg-emerald-500/30 border-2 border-emerald-300 text-white font-black text-base shadow">
+                        <span>204 = הכלב</span>
+                        <span className="px-2 py-0.5 rounded-full bg-sky-500/30 border border-sky-300/50 text-sky-100 text-[11px]">
+                          זכר
+                        </span>
                       </span>
                     </div>
                   </div>
                   <div className="pt-3 space-y-1.5">
                     <div className="text-[11px] font-bold text-emerald-200/80">שכנים קרובים באותו אזור:</div>
                     <div className="flex flex-wrap gap-1.5 text-xs font-bold text-emerald-100/90">
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">פרווה</span>
-                      <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">זנב</span>
                       <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">עץ</span>
                       <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">מלונה</span>
+                      <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">פרווה</span>
+                      <span className="px-2.5 py-1 rounded-full bg-emerald-950/90 border border-emerald-500/30">זנב</span>
                     </div>
                   </div>
                 </button>
 
-                {/* Zone 2: Chase & Motion Cloud */}
+                {/* Zone 2: Chase & Return Motion Cloud */}
                 <button
                   type="button"
                   onClick={() => {
@@ -266,14 +382,14 @@ export const Slide02BigPicture: React.FC = () => {
                   <div className="space-y-3">
                     <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-extrabold">
                       <Flame className="w-3.5 h-3.5" />
-                      <span>אזור המרדף והבריחה</span>
+                      <span>אזור המרדף והתנועה</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <span className="px-3.5 py-2 rounded-2xl bg-amber-500/30 border-2 border-amber-300 text-white font-black text-lg shadow">
-                        519 = רדף
+                      <span className="px-3.5 py-2 rounded-2xl bg-amber-500/30 border-2 border-amber-300 text-white font-black text-base shadow">
+                        {chaseVerb.num} = {chaseVerb.word}
                       </span>
-                      <span className="px-3.5 py-2 rounded-2xl bg-amber-500/30 border-2 border-amber-300 text-white font-black text-lg shadow">
-                        610 = ברח
+                      <span className="px-3.5 py-2 rounded-2xl bg-amber-500/30 border-2 border-amber-300 text-white font-black text-base shadow">
+                        {returnVerb.num} = {returnVerb.word}
                       </span>
                     </div>
                   </div>
@@ -281,13 +397,13 @@ export const Slide02BigPicture: React.FC = () => {
                     <div className="text-[11px] font-bold text-amber-200/80">שכנים קרובים באותו אזור:</div>
                     <div className="flex flex-wrap gap-1.5 text-xs font-bold text-amber-100/90">
                       <span className="px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-500/30">ריצה</span>
-                      <span className="px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-500/30">בהלה</span>
+                      <span className="px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-500/30">הביתה</span>
                       <span className="px-2.5 py-1 rounded-full bg-amber-950/90 border border-amber-500/30">מחבוא</span>
                     </div>
                   </div>
                 </button>
 
-                {/* Zone 3: Pointer Words ("והוא") Cloud */}
+                {/* Zone 3: Pointer Words ("והוא" / "והיא") Cloud */}
                 <button
                   type="button"
                   onClick={() => {
@@ -306,134 +422,225 @@ export const Slide02BigPicture: React.FC = () => {
                       <span>אזור מילות ההצבעה</span>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-cyan-500/30 border-2 border-cyan-300 text-white font-black text-lg shadow">
-                        <span>14 = והוא</span>
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-cyan-500/30 border-2 border-cyan-300 text-white font-black text-base shadow">
+                        <span>14 = והוא (זכר)</span>
                         <HelpCircle className="w-4 h-4 text-cyan-200" />
                       </span>
-                      <span className="px-3 py-2 rounded-2xl bg-slate-800/90 border border-slate-600 text-slate-200 font-bold text-base">
-                        88 = אחרי • 31 = אל
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-pink-500/25 border border-pink-300/60 text-pink-100 font-black text-base">
+                        <span>15 = והיא (נקבה)</span>
                       </span>
                     </div>
                   </div>
                   <div className="pt-3 text-xs font-semibold text-cyan-200/90 leading-relaxed">
-                    מילה כמו <strong>"והוא"</strong> מצביעה על מישהו — אבל לבד היא עדיין לא יודעת אם זה הכלב או החתול!
+                    <strong>"והוא"</strong> או <strong>"והיא"</strong> מצביעים על דמות במשפט — אבל צריך לחבר את המשפט כדי לגלות על מי!
                   </div>
                 </button>
               </div>
             </div>
 
             <p className="text-base md:text-xl text-slate-200 font-semibold max-w-4xl mx-auto">
-              כל מספר שייך ל<span className="text-emerald-300 font-black">אזור של דברים קרובים</span> — ככה המחשב מבין את הרעיון שמאחורי המספר!
-              <span className="text-amber-300 font-bold"> אבל עדיין חסר משהו: מי רודף אחרי מי?</span>
+              כל מספר שייך ל<span className="text-emerald-300 font-black">אזור של דברים קרובים</span> (כולל תכונות כמו זכר ונקבה).
+              <span className="text-amber-300 font-bold"> עכשיו נחבר הכול לסיפור אחד!</span>
             </p>
           </div>
         )}
 
-        {/* BEAT 3: STEP 3 — CONNECTING INTO ONE STORY (Multiple candidate stories + Word order + "הוא" arc) */}
+        {/* BEAT 3: STEP 3 — CONNECTING INTO ONE STORY (Gender flip "והוא" <-> "והיא" + Animal order swap!) */}
         {beat === 3 && (
-          <div key="b3" className="w-full max-w-5xl text-center space-y-3.5 animate-slide-up">
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <span className="px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-extrabold">
-                שלב 3 מתוך 4 • מחברים לסיפור אחד! (סדר המילים + למי שייך "הוא"?)
+          <div key="b3" className="w-full max-w-5xl text-center space-y-3 animate-slide-up">
+            {/* Interactive Controls Row */}
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
+              <span className="px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs md:text-sm font-extrabold">
+                שלב 3 מתוך 4 • מחברים לסיפור אחד!
               </span>
+
               <button
-                onClick={flipOrder}
-                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-black text-xs shadow-lg transition hover:scale-105 cursor-pointer"
+                onClick={toggleGender}
+                className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-l from-amber-400 to-pink-400 hover:from-amber-300 hover:to-pink-300 text-slate-950 font-black text-xs md:text-sm shadow-lg transition hover:scale-105 cursor-pointer"
               >
                 <ArrowLeftRight className="w-4 h-4" />
-                <span>הפכו את סדר המילים במשפט!</span>
+                <span>
+                  החליפו זכר/נקבה: {pronounIsFem ? '"והיא חזרה" ← "והוא חזר"' : '"והוא חזר" ← "והיא חזרה"'}
+                </span>
+              </button>
+
+              <button
+                onClick={toggleAnimalsOrder}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs transition hover:scale-105 cursor-pointer"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>החליפו סדר חיות</span>
               </button>
             </div>
 
-            {/* Single-Line Sentence with SVG Glowing Arc linking "והוא" -> "החתול"/"הכלב" */}
-            <div className="relative px-5 pt-9 pb-4 rounded-3xl bg-slate-900/90 border border-slate-700 max-w-4xl mx-auto">
-              {/* Curved SVG Connection Arc above the words */}
+            {/* Single-Line Sentence with Dynamic Pixel-Measured SVG Arc! */}
+            <div
+              ref={sentenceBoxRef}
+              className="relative px-4 md:px-6 pt-16 pb-4 rounded-3xl bg-slate-900/90 border border-slate-700 max-w-4xl mx-auto overflow-hidden"
+            >
+              {/* Measured Animated SVG Connection Arc */}
               <svg
-                viewBox="0 0 600 52"
-                className="w-full max-w-xl h-10 mx-auto -mb-2 overflow-visible pointer-events-none"
+                width={arcCoords.width}
+                height={68}
+                viewBox={`0 0 ${arcCoords.width} 68`}
+                className="absolute top-1 left-0 w-full h-[68px] pointer-events-none overflow-visible"
               >
                 <defs>
-                  <linearGradient id="pronounArc" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <linearGradient id="dynamicPronounArc" x1="0%" y1="0%" x2="100%" y2="0%">
                     <stop offset="0%" stopColor="#fbbf24" />
                     <stop offset="100%" stopColor="#34d399" />
                   </linearGradient>
                 </defs>
-                <path
-                  d="M 245 46 Q 305 4 365 46"
-                  fill="none"
-                  stroke="url(#pronounArc)"
-                  strokeWidth="4"
-                  strokeDasharray="7 5"
-                />
-                <circle cx="245" cy="46" r="5" fill="#fbbf24" />
-                <circle cx="365" cy="46" r="6" fill="#34d399" />
-                <text
-                  x="305"
-                  y="15"
-                  textAnchor="middle"
-                  fill="#fde68a"
-                  fontSize="13"
-                  fontWeight="800"
-                >
-                  למי "והוא" מתכוון? ל-{reversed ? 'הכלב!' : 'החתול!'}
-                </text>
+
+                {spanPx > 10 && (
+                  <>
+                    <path
+                      d={`M ${arcCoords.startX} ${baseY} Q ${midX} ${peakControlY} ${arcCoords.endX} ${baseY - 4}`}
+                      fill="none"
+                      stroke="url(#dynamicPronounArc)"
+                      strokeWidth="4.5"
+                      strokeDasharray="8 5"
+                    />
+                    {/* Origin dot on "והוא" / "והיא" */}
+                    <circle cx={arcCoords.startX} cy={baseY} r="5.5" fill="#fbbf24" />
+                    {/* Arrowhead triangle pointing down onto the matched animal! */}
+                    <polygon
+                      points={`${arcCoords.endX},${baseY + 2} ${arcCoords.endX - 7},${baseY - 9} ${arcCoords.endX + 7},${baseY - 9}`}
+                      fill="#34d399"
+                    />
+                    <text
+                      x={midX}
+                      y={labelY}
+                      textAnchor="middle"
+                      fill={isLongJump ? '#fde68a' : '#6ee7b7'}
+                      fontSize="13"
+                      fontWeight="800"
+                    >
+                      {isLongJump
+                        ? `החץ דילג מעל "${secondAnimal.word}" ומצא את "${firstAnimal.word}" (${firstAnimal.gender})!`
+                        : `החץ חיבר את "${pronounToken.word}" אל "${secondAnimal.word}" (${secondAnimal.gender})!`}
+                    </text>
+                  </>
+                )}
               </svg>
 
-              <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3 text-2xl md:text-3xl font-black text-white">
-                <span className="px-3.5 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-rose-200">
-                  {reversed ? 'החתול' : 'הכלב'}
-                </span>
-                <span className="text-slate-200">רדף אחרי</span>
-                <span className="px-3.5 py-1.5 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 text-emerald-200 shadow-[0_0_18px_rgba(16,185,129,0.28)]">
-                  {reversed ? 'הכלב' : 'החתול'}
-                </span>
-                <span className="px-3.5 py-1.5 rounded-xl bg-amber-500/25 border-2 border-amber-400 text-amber-200 shadow-[0_0_18px_rgba(245,158,11,0.25)]">
-                  והוא ({reversed ? 'הכלב' : 'החתול'})
-                </span>
-                <span className="text-slate-200">ברח אל...</span>
+              {/* Sentence Tokens Row */}
+              <div className="flex flex-wrap items-start justify-center gap-2 md:gap-3 text-2xl md:text-3xl font-black text-white">
+                {/* 1st Animal (Chaser) */}
+                <div ref={firstAnimalRef} className="flex flex-col items-center gap-1">
+                  <span
+                    className={`px-3.5 py-1.5 rounded-xl transition-all duration-300 ${
+                      targetsFirstAnimal
+                        ? 'bg-emerald-500/28 border-2 border-emerald-400 text-emerald-200 shadow-[0_0_22px_rgba(16,185,129,0.35)] scale-105'
+                        : 'bg-slate-800/90 border border-slate-600 text-slate-300'
+                    }`}
+                  >
+                    {firstAnimal.word}
+                  </span>
+                  <span
+                    className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
+                      targetsFirstAnimal
+                        ? 'bg-emerald-500/25 text-emerald-300'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {firstAnimal.gender} {targetsFirstAnimal ? '• מתאים!' : ''}
+                  </span>
+                </div>
+
+                <span className="py-1.5 text-slate-200">{chaseVerb.word} אחרי</span>
+
+                {/* 2nd Animal (Chased) */}
+                <div ref={secondAnimalRef} className="flex flex-col items-center gap-1">
+                  <span
+                    className={`px-3.5 py-1.5 rounded-xl transition-all duration-300 ${
+                      !targetsFirstAnimal
+                        ? 'bg-emerald-500/28 border-2 border-emerald-400 text-emerald-200 shadow-[0_0_22px_rgba(16,185,129,0.35)] scale-105'
+                        : 'bg-slate-800/90 border border-rose-500/40 text-slate-400'
+                    }`}
+                  >
+                    {secondAnimal.word}
+                  </span>
+                  <span
+                    className={`text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
+                      !targetsFirstAnimal
+                        ? 'bg-emerald-500/25 text-emerald-300'
+                        : 'bg-rose-950/80 text-rose-300'
+                    }`}
+                  >
+                    {secondAnimal.gender} {!targetsFirstAnimal ? '• מתאים!' : '• לא מתאים'}
+                  </span>
+                </div>
+
+                {/* Pronoun ("והוא" / "והיא") */}
+                <div ref={pronounRef} className="flex flex-col items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={toggleGender}
+                    title="לחצו להחלפה בין והוא ל-והיא!"
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border-2 border-amber-400 text-amber-200 shadow-[0_0_18px_rgba(245,158,11,0.28)] transition cursor-pointer"
+                  >
+                    {pronounToken.word}
+                  </button>
+                  <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                    {pronounIsFem ? 'מחפשת נקבה' : 'מחפש זכר'}
+                  </span>
+                </div>
+
+                <span className="py-1.5 text-slate-200">{returnVerb.word} אל...</span>
               </div>
             </div>
 
-            {/* 3 Competing Stories — showing WHY order & pronoun select THE true story */}
+            {/* 3 Competing Stories — showing WHY gender arrow & word order select THE true story */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 max-w-5xl mx-auto text-right">
-              <div className="p-4 rounded-2xl bg-slate-900/65 border border-rose-500/30 space-y-1.5">
+              <div className="p-3.5 rounded-2xl bg-slate-900/65 border border-rose-500/30 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-400">
                   <XCircle className="w-4 h-4 shrink-0" />
-                  <span>סיפור אפשרי א׳ — נפסל!</span>
+                  <span>טעות בחץ — נפסל!</span>
                 </div>
                 <div className="text-sm font-bold text-slate-200">
-                  {reversed ? '"הכלב רודף אחרי החתול"' : '"החתול רודף אחרי הכלב"'}
+                  {targetsFirstAnimal
+                    ? `"אולי החץ מצביע על ${secondAnimal.word}?"`
+                    : `"אולי החץ מצביע על ${firstAnimal.word}?"`}
                 </div>
                 <div className="text-xs text-slate-400 leading-relaxed">
-                  אותם אזורים משלב 2 — אבל <strong className="text-slate-200">סדר המילים</strong> במשפט אומר בדיוק הפוך!
+                  {targetsFirstAnimal ? (
+                    <>
+                      למרות ש<strong>"{secondAnimal.word}"</strong> ממש ליד "{pronounToken.word}" — המין ({secondAnimal.gender}) לא מתאים, ולכן <strong>החץ מדלג מעליו לתחילת המשפט!</strong>
+                    </>
+                  ) : (
+                    <>
+                      המילה <strong>"{pronounToken.word}"</strong> מחפשת {secondAnimal.gender}, ולכן החץ מצביע על <strong>"{secondAnimal.word}"</strong> ולא על "{firstAnimal.word}".
+                    </>
+                  )}
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-900/65 border border-rose-500/30 space-y-1.5">
+              <div className="p-3.5 rounded-2xl bg-slate-900/65 border border-rose-500/30 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-400">
                   <XCircle className="w-4 h-4 shrink-0" />
-                  <span>סיפור אפשרי ב׳ — נפסל!</span>
+                  <span>טעות בסדר המילים — נפסל!</span>
                 </div>
                 <div className="text-sm font-bold text-slate-200">
-                  {reversed ? '"החתול רדף — ואז החתול ברח?"' : '"הכלב רדף — ואז הכלב ברח?"'}
+                  {chaserIsCat ? '"הכלב רדף אחרי החתולה"' : '"החתולה רדפה אחרי הכלב"'}
                 </div>
                 <div className="text-xs text-slate-400 leading-relaxed">
-                  לא הגיוני! הקשר של המילה <strong className="text-slate-200">"והוא"</strong> מצביע על מי שרודפים אחריו.
+                  אותן מילים מאזור החיות — אבל <strong className="text-slate-200">סדר המילים</strong> במשפט אומר בדיוק הפוך!
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-emerald-950/60 border-2 border-emerald-400 shadow-xl space-y-1.5">
+              <div className="p-3.5 rounded-2xl bg-emerald-950/60 border-2 border-emerald-400 shadow-xl space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>הסיפור הנכון שהמכונה הבינה!</span>
                 </div>
-                <div className="text-base font-black text-white leading-snug">
-                  {reversed
-                    ? 'החתול רודף ← והכלב ("הוא") בורח למקום מוגן!'
-                    : 'הכלב רודף ← והחתול ("הוא") בורח למקום גבוה!'}
+                <div className="text-sm md:text-base font-black text-white leading-snug">
+                  {pronounIsFem
+                    ? `${firstAnimal.word} ${chaseVerb.word} ← ובסוף החתולה ("והיא") חזרה למקום שלה!`
+                    : `${firstAnimal.word} ${chaseVerb.word} ← ובסוף הכלב ("והוא") חזר למקום שלו!`}
                 </div>
                 <div className="text-xs text-emerald-200/90">
-                  סדר המילים + חיבור "והוא" פיצחו יחד את הסיפור!
+                  שינוי המילה מ-"והוא" ל-"והיא" הזיז את החץ ושינה את כל הסיפור!
                 </div>
               </div>
             </div>
@@ -443,16 +650,18 @@ export const Slide02BigPicture: React.FC = () => {
         {/* BEAT 4: STEP 4 — GIVEN THE PREVIOUS 3 STEPS, CHOOSE THE NEXT WORD! */}
         {beat === 4 && (
           <div key="b4" className="w-full max-w-4xl text-center space-y-4 animate-slide-up">
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
               <span className="px-4 py-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-extrabold">
                 שלב 4 מתוך 4 • בהינתן שלושת הדברים הקודמים ← בוחרים מילה!
               </span>
               <button
-                onClick={flipOrder}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-cyan-400/50 text-cyan-200 font-bold text-xs transition cursor-pointer"
+                onClick={toggleGender}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-l from-amber-400 to-pink-400 hover:from-amber-300 hover:to-pink-300 text-slate-950 font-black text-xs transition cursor-pointer"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5" />
-                <span>נסו להפוך את סדר המילים!</span>
+                <span>
+                  נסו להחליף: {pronounIsFem ? '"והיא חזרה" ← "והוא חזר"' : '"והוא חזר" ← "והיא חזרה"'}
+                </span>
               </button>
             </div>
 
@@ -465,28 +674,30 @@ export const Slide02BigPicture: React.FC = () => {
               <span className="text-slate-500">+</span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">
                 <Check className="w-3.5 h-3.5 text-emerald-300" />
-                <span>2. אזורי חיות ומרדף</span>
+                <span>2. אזורי חיות + זכר/נקבה</span>
               </span>
               <span className="text-slate-500">+</span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/25 border border-amber-400/60 text-amber-200">
                 <Check className="w-3.5 h-3.5 text-amber-300" />
-                <span>3. הסיפור: {reversed ? 'הכלב בורח מהחתול!' : 'החתול בורח מהכלב!'}</span>
+                <span>
+                  3. החץ מצביע על: {pronounIsFem ? 'החתולה ("והיא" חזרה!)' : 'הכלב ("והוא" חזר!)'}
+                </span>
               </span>
             </div>
 
             {/* Probability Bars */}
             <div className="p-5 rounded-3xl bg-slate-900/90 border border-slate-700 space-y-3 text-right shadow-2xl">
-              {(reversed
+              {(pronounIsFem
                 ? [
-                    { word: 'המלונה', kind: 'home', pct: 69, win: true, why: 'המקום הבטוח של הכלב!' },
-                    { word: 'החצר', kind: 'none', pct: 23, win: false, why: '' },
-                    { word: 'העץ', kind: 'tree', pct: 7, win: false, why: 'כלב לא מטפס על עץ...' },
+                    { word: 'העץ', kind: 'tree', pct: 68, win: true, why: 'החתולה חוזרת לעץ שלה!' },
+                    { word: 'הגג', kind: 'none', pct: 24, win: false, why: '' },
+                    { word: 'המלונה', kind: 'home', pct: 7, win: false, why: 'זה הבית של הכלב, לא שלה...' },
                     { word: 'גלידה', kind: 'none', pct: 1, win: false, why: 'לא קשור לאזורים' },
                   ]
                 : [
-                    { word: 'העץ', kind: 'tree', pct: 71, win: true, why: 'חתול בורח מכלב למקום גבוה!' },
-                    { word: 'הגדר', kind: 'none', pct: 21, win: false, why: '' },
-                    { word: 'המלונה', kind: 'home', pct: 7, win: false, why: 'זה הבית של הכלב...' },
+                    { word: 'המלונה', kind: 'home', pct: 69, win: true, why: 'הכלב חוזר למלונה שלו!' },
+                    { word: 'החצר', kind: 'none', pct: 23, win: false, why: '' },
+                    { word: 'העץ', kind: 'tree', pct: 7, win: false, why: 'כלב לא גר על עץ...' },
                     { word: 'גלידה', kind: 'none', pct: 1, win: false, why: 'לא קשור לאזורים' },
                   ]
               ).map((item) => (
@@ -529,9 +740,9 @@ export const Slide02BigPicture: React.FC = () => {
             </div>
 
             <p className="text-base md:text-xl text-slate-200 font-semibold">
-              אותם מספרים ואותם אזורים — אבל הסיפור בשלב 3 קובע את הבחירה בשלב 4:{' '}
+              שינוי קטן מ-<strong>"והוא"</strong> ל-<strong>"והיא"</strong> מזיז את החץ בשלב 3 ← ומשנה את המילה בשלב 4:{' '}
               <span className="text-emerald-300 font-black">
-                "{reversed ? 'החתול רדף אחרי הכלב והוא ברח אל המלונה!' : 'הכלב רדף אחרי החתול והוא ברח אל העץ!'}"
+                "{fullSentencePrefix} {pronounIsFem ? 'העץ!' : 'המלונה!'}"
               </span>
             </p>
           </div>
@@ -553,7 +764,7 @@ export const Slide02BigPicture: React.FC = () => {
             <h3 className="text-3xl md:text-5xl font-black text-amber-300 leading-tight">
               אבל מאיפה המכונה בכלל יודעת
               <br />
-              שחתול מטפס על עץ וכלב גר במלונה?!
+              שחתולה חוזרת לעץ וכלב חוזר למלונה?!
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-3xl mx-auto text-right">
@@ -562,9 +773,11 @@ export const Slide02BigPicture: React.FC = () => {
                   <Sparkles className="w-5 h-5 text-rose-300" />
                   <span>מכונה חדשה (לפני אימון):</span>
                 </div>
-                <div className="text-lg font-bold text-white">"הכלב רדף אחרי החתול והוא ברח אל קזפ..."</div>
+                <div className="text-lg font-bold text-white">
+                  "החתולה רדפה אחרי הכלב והוא חזר אל קזפ..."
+                </div>
                 <div className="text-xs text-rose-200/80 leading-relaxed">
-                  לא מכירה אזורים ולא מבינה סיפורים — <strong>בדיוק כמו שני האורחים המסתוריים שלנו עכשיו!</strong>
+                  לא מכירה אזורים ולא יודעת לחבר חצים — <strong>בדיוק כמו שני האורחים המסתוריים שלנו עכשיו!</strong>
                 </div>
               </div>
 
@@ -573,7 +786,9 @@ export const Slide02BigPicture: React.FC = () => {
                   <BookOpen className="w-5 h-5 text-emerald-300" />
                   <span>אחרי קריאה של אלפי משפטים:</span>
                 </div>
-                <div className="text-lg font-bold text-white">היא בונה את האזורים ולומדת מהעולם שהיא קראה!</div>
+                <div className="text-lg font-bold text-white">
+                  היא בונה את האזורים ולומדת לבד לאן לחבר כל חץ!
+                </div>
                 <div className="text-xs text-emerald-200/80 leading-relaxed">
                   בשקפים הבאים ניכנס לכל אחד מ-4 השלבים — ונראה את האורחים שלנו מחכימים ברקע!
                 </div>
