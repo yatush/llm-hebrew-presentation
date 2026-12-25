@@ -523,6 +523,18 @@ export const Slide02BigPicture: React.FC = () => {
                     <stop offset="0%" stopColor="#fbbf24" />
                     <stop offset="100%" stopColor="#34d399" />
                   </linearGradient>
+                  <marker
+                    id="s2ArrowHead"
+                    viewBox="0 0 10 10"
+                    refX="7.5"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto"
+                    markerUnits="strokeWidth"
+                  >
+                    <path d="M 1 1.5 L 8.5 5 L 1 8.5 L 2.8 5 Z" fill="#34d399" />
+                  </marker>
                 </defs>
 
                 {spanPx > 10 && (
@@ -531,16 +543,13 @@ export const Slide02BigPicture: React.FC = () => {
                       d={`M ${arcCoords.startX} ${baseY} Q ${midX} ${peakControlY} ${arcCoords.endX} ${baseY - 4}`}
                       fill="none"
                       stroke="url(#dynamicPronounArc)"
-                      strokeWidth="4.5"
+                      strokeWidth="4"
                       strokeDasharray="8 5"
+                      strokeLinecap="round"
+                      markerEnd="url(#s2ArrowHead)"
                     />
                     {/* Origin dot on "והוא" / "והיא" */}
-                    <circle cx={arcCoords.startX} cy={baseY} r="5.5" fill="#fbbf24" />
-                    {/* Arrowhead triangle pointing down onto the matched animal! */}
-                    <polygon
-                      points={`${arcCoords.endX},${baseY + 2} ${arcCoords.endX - 7},${baseY - 9} ${arcCoords.endX + 7},${baseY - 9}`}
-                      fill="#34d399"
-                    />
+                    <circle cx={arcCoords.startX} cy={baseY} r="4.5" fill="#fbbf24" />
                     <text
                       x={midX}
                       y={labelY}
@@ -812,7 +821,7 @@ export const Slide02BigPicture: React.FC = () => {
                   "החתולה רדפה אחרי הכלב והוא חזר אל קזפ..."
                 </div>
                 <div className="text-xs text-rose-200/80 leading-relaxed">
-                  לא מכירה אזורים ולא יודעת לחבר חצים — <strong>בדיוק כמו שני האורחים המסתוריים שלנו עכשיו!</strong>
+                  לא מכירה אזורים ולא יודעת לחבר חצים — <strong>ולכן היא פשוט מנחשת אותיות אקראיות!</strong>
                 </div>
               </div>
 
@@ -825,7 +834,7 @@ export const Slide02BigPicture: React.FC = () => {
                   היא בונה את האזורים ולומדת לבד לאן לחבר כל חץ!
                 </div>
                 <div className="text-xs text-emerald-200/80 leading-relaxed">
-                  בשקפים הבאים ניכנס לכל אחד מ-4 השלבים — ונראה את האורחים שלנו מחכימים ברקע!
+                  בשקפים הבאים ניכנס לכל אחד מ-4 השלבים — ונראה איך המכונה בונה את ההבנה הזו מאפס!
                 </div>
               </div>
             </div>
@@ -865,11 +874,14 @@ export const Slide02BigPicture: React.FC = () => {
             <ChevronLeft className="w-5 h-5" />
           </button>
         ) : (
-          <div className="inline-flex items-center gap-2 px-5 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-sm">
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent('llm-next-slide'))}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-l from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-sm shadow-lg transition hover:scale-105 cursor-pointer"
+          >
             <Sparkles className="w-4 h-4" />
-            <span>עכשיו נצלול לכל שלב! לחצו "הבא" למטה</span>
+            <span>עכשיו נצלול לשלב 1! (לשקף הבא)</span>
             <ArrowLeft className="w-4 h-4" />
-          </div>
+          </button>
         )}
       </div>
     </div>

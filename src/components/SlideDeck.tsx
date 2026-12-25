@@ -41,20 +41,20 @@ const BIG_MAP_GROUPS = [
     ],
   },
   {
-    groupLabel: 'ב׳. מגלים את המספר הבא:',
+    groupLabel: 'ב׳. שימוש (Inference):',
     labelColor: 'text-amber-300',
     items: [
-      { label: '3. מחברים לסיפור', slideIdx: 4, stageId: 2 },
-      { label: '4א׳. שקלול רמזים', slideIdx: 5, stageId: 3 },
-      { label: '4ב׳. המילה הבאה', slideIdx: 6, stageId: 4 },
+      { label: '3. קומות הבנה', slideIdx: 4, stageId: 2 },
+      { label: '4. המילה הבאה', slideIdx: 5, stageId: 3 },
     ],
   },
   {
-    groupLabel: 'הכול יחד:',
-    labelColor: 'text-slate-400',
+    groupLabel: 'ג׳. אימון (Training) + סיכום:',
+    labelColor: 'text-emerald-300',
     items: [
-      { label: 'המכונה השלמה', slideIdx: 7, stageId: 5 },
-      { label: 'איך לומדים?', slideIdx: 8, stageId: 6 },
+      { label: 'איך לומדים?', slideIdx: 6, stageId: 4 },
+      { label: 'בתוך הקומה (משקולות)', slideIdx: 7, stageId: 5 },
+      { label: 'המכונה השלמה', slideIdx: 8, stageId: 6 },
       { label: 'החשיפה!', slideIdx: 9, stageId: 7 },
     ],
   },
@@ -129,7 +129,20 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    const onNextSlide = () => {
+      setCurrent((c) => {
+        if (c < slides.length - 1) {
+          soundEngine.playTransition();
+          return c + 1;
+        }
+        return c;
+      });
+    };
+    window.addEventListener('llm-next-slide', onNextSlide);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('llm-next-slide', onNextSlide);
+    };
   }, [current, slides]);
 
   const toggleFullscreen = () => {
@@ -354,11 +367,13 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
               {avgPct}%
             </span>
           </button>
-        ) : (
+        ) : slide.id === 'reveal' || slide.id === 'finale' ? (
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300/90 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/25">
             <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             <span>הסוד נחשף!</span>
           </div>
+        ) : (
+          <div className="w-28" />
         )}
       </footer>
 

@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowLeftRight,
+  BookOpen,
   Brain,
   Check,
   Compass,
   Cpu,
   Eye,
-  Hash,
+  Grid3X3,
   Layers,
   Lock,
   Play,
@@ -144,49 +146,42 @@ const CausalMaskDemo: React.FC = () => {
 };
 
 export const Slide06Transformer: React.FC = () => {
-  const [isFem, setIsFem] = useState(true);
+  const [exampleIdx, setExampleIdx] = useState(0);
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
 
+  const isDog = exampleIdx === 0;
+
   const stages = [
     {
-      id: 'numbers',
-      num: 'שלב 1',
-      title: 'תרגום למספרים',
-      preview: isFem ? '[208, 520, 88, 204, 15, 613, 31]' : '[208, 520, 88, 204, 14, 612, 31]',
-      desc: `המשפט "החתולה רדפה אחרי הכלב ${isFem ? 'והיא חזרה' : 'והוא חזר'} אל" נחתך לחתיכות (טוקנים) והופך לשורת מספרים.`,
-      color: 'from-violet-600/35 to-violet-950/55 border-violet-400/60',
-      kind: 'hash',
-    },
-    {
       id: 'zones',
-      num: 'שלב 2',
-      title: 'אזורים של רעיונות',
-      preview: 'חיות (נקבה/זכר) + מרדף',
-      desc: 'כל מספר ממוקם באזור הרעיונות שלו במפה (כולל מיקום במשפט ותכונות של זכר/נקבה).',
-      color: 'from-emerald-600/35 to-emerald-950/55 border-emerald-400/60',
+      num: '1. מרחב הרעיונות',
+      badge: 'נלקח מהאימון',
+      preview: isDog ? 'חיות + פעולה + צבעים' : 'ילד + טבע + בגדים',
+      desc: 'כל מילה מקבלת את סט המספרים שלה מתוך מפת הרעיונות שכבר נלמדה וננעלה בשלב האימון!',
+      color: 'from-violet-600/35 to-violet-950/55 border-violet-400/60',
       kind: 'map',
     },
     {
       id: 'story',
-      num: 'שלב 3',
-      title: 'מחברים לסיפור אחד',
-      preview: isFem ? '"והיא" ← החתולה (82%)' : '"והוא" ← הכלב (84%)',
-      desc: isFem
-        ? 'מנגנון הקשב מחבר חצים: החץ של "והיא" מדלג מעל "הכלב" (זכר) וננעל על "החתולה"!'
-        : 'מנגנון הקשב מחבר חצים: החץ של "והוא" מוצא את "הכלב" (זכר) ומבין שהכלב הוא זה שחזר!',
+      num: '2. קומות ההבנה והמטריצות',
+      badge: 'נלקח מהאימון',
+      preview: isDog ? 'כדור משחק • כלב מהיר תפס' : 'שיר בחרוזים • חור בבגד ("לשובב")',
+      desc: isDog
+        ? 'המשפט עובר דרך הקומות ומטריצות המשקולות המאומנות — "אדום" כבר מבינה שכלב מהיר תפס כדור משחק אדום!'
+        : 'המשפט עובר דרך הקומות ומטריצות המשקולות המאומנות — הקומה העמוקה מזהה את הסיפור ואת החריזה ל"לשובב"!',
       color: 'from-amber-600/35 to-amber-950/55 border-amber-400/60',
       kind: 'eye',
     },
     {
       id: 'choose',
-      num: 'שלב 4',
-      title: 'המספר הבא ← מילה!',
-      preview: isFem ? '412 ← העץ! (68%)' : '418 ← המלונה! (69%)',
-      desc: isFem
-        ? 'רשת הנוירונים בוחרת את המספר הבא המנצח (412) ומתרגמת אותו חזרה למילה: "העץ!"'
-        : 'רשת הנוירונים בוחרת את המספר הבא המנצח (418) ומתרגמת אותו חזרה למילה: "המלונה!"',
-      color: 'from-cyan-600/35 to-cyan-950/55 border-cyan-400/60',
+      num: '3. המילה הבאה!',
+      badge: 'פלט המכונה',
+      preview: isDog ? 'בחצר! (67%)' : 'במכנסיו! (95%)',
+      desc: isDog
+        ? 'השכבה האחרונה נותנת את הציון הגבוה ביותר למילה "בחצר!" — ואפשר להמשיך כך מילה אחרי מילה!'
+        : 'השכבה האחרונה נותנת את הציון הגבוה ביותר למילה "במכנסיו!" — ואפשר להמשיך כך מילה אחרי מילה!',
+      color: 'from-emerald-600/35 to-emerald-950/55 border-emerald-400/60',
       kind: 'brain',
     },
   ];
@@ -214,23 +209,22 @@ export const Slide06Transformer: React.FC = () => {
 
   const activeStage = stages[activeIdx];
 
-  const renderIcon = (kind: string, cls = 'w-7 h-7') => {
-    if (kind === 'hash') return <Hash className={`${cls} text-violet-300`} />;
-    if (kind === 'map') return <Compass className={`${cls} text-emerald-300`} />;
+  const renderIcon = (kind: string, cls = 'w-6 h-6') => {
+    if (kind === 'map') return <Compass className={`${cls} text-violet-300`} />;
     if (kind === 'eye') return <Eye className={`${cls} text-amber-300`} />;
-    return <Brain className={`${cls} text-cyan-300`} />;
+    return <Brain className={`${cls} text-emerald-300`} />;
   };
 
   return (
-    <div className="w-full rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-pink-500/30 shadow-2xl px-6 md:px-10 py-3 space-y-2.5">
+    <div className="w-full h-full min-h-[520px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-pink-500/30 shadow-2xl px-6 md:px-8 py-4 gap-3">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-block px-3 py-0.5 rounded-full bg-pink-500/20 border border-pink-400/40 text-pink-200 text-xs font-extrabold">
-            סוגרים את המכסה • כל 4 השלבים עובדים יחד!
+            סוגרים את המכסה • Transformer
           </span>
-          <h2 className="text-2xl md:text-3xl font-black text-white mt-1">
-            המכונה השלמה בפעולה (ובשמה המדעי: טרנספורמר!)
+          <h2 className="text-xl md:text-2xl font-black text-white">
+            התמונה השלמה: קודם מאמנים — ואז משתמשים!
           </h2>
         </div>
 
@@ -244,134 +238,154 @@ export const Slide06Transformer: React.FC = () => {
         />
       </div>
 
-      {/* Sentence Bar + Launch Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-slate-950/85 border border-slate-800">
-        <div className="text-sm md:text-lg font-black text-white flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-slate-400 ml-1">המשפט שנכנס למכונה:</span>
-          <span>"החתולה רדפה אחרי הכלב</span>
-          <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/25 border border-amber-400 text-amber-200">
-            {isFem ? 'והיא חזרה' : 'והוא חזר'}
-          </span>
-          <span>אל..."</span>
-          {activeIdx === 3 && (
-            <span className="px-3 py-0.5 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 text-emerald-200 animate-slide-up">
-              {isFem ? 'העץ!' : 'המלונה!'}
+      {/* PHASE 1 (PRE-STAGE): TRAINING */}
+      <div className="rounded-3xl bg-gradient-to-l from-amber-950/45 via-slate-950/90 to-violet-950/45 border-2 border-amber-400/45 p-3 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-xs font-black">
+              שלב א׳ (מקדים) • אימון — Training
             </span>
-          )}
+            <span className="text-xs md:text-sm font-extrabold text-amber-100">
+              קורה פעם אחת מראש — כאן בונים את "המוח" של המכונה!
+            </span>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-300 bg-slate-900/80 px-2.5 py-0.5 rounded-full border border-slate-700">
+            <Cpu className="w-3.5 h-3.5 text-emerald-300" />
+            <span>חודשים על אלפי כרטיסי NVIDIA</span>
+          </span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => {
-              soundEngine.playPop();
-              setIsFem((f) => !f);
-              setActiveIdx(0);
-              setIsPlaying(true);
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-200 font-extrabold text-xs cursor-pointer transition"
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>החליפו: {isFem ? '"והיא" ← "והוא"' : '"והוא" ← "והיא"'}</span>
-          </button>
-
-          <button
-            onClick={launchJourney}
-            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-l from-pink-500 to-violet-500 hover:from-pink-400 hover:to-violet-400 text-white font-black text-xs md:text-sm shadow-lg cursor-pointer transition hover:scale-105"
-          >
-            <Play className="w-4 h-4 fill-current" />
-            <span>{isPlaying ? 'רץ במכונה...' : 'שגר דרך 4 השלבים!'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Two-Part Bracket Headers above the 4 Stations */}
-      <div className="hidden md:grid grid-cols-2 gap-3 text-center text-xs font-extrabold">
-        <div className="py-1 px-3 rounded-xl bg-violet-500/15 border border-violet-400/35 text-violet-200">
-          חלק א׳: המחשב מבין רק מספרים — מייצגים את המילים במספרים (שלבים 1–2)
-        </div>
-        <div className="py-1 px-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200">
-          חלק ב׳: מגלים את המספר הבא ← ומתרגמים חזרה למילה! (שלבים 3–4)
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-slate-950/80 border border-slate-800">
+            <BookOpen className="w-4 h-4 text-cyan-300 shrink-0" />
+            <span className="text-slate-200">
+              <strong className="text-white">קוראים מיליארדי משפטים</strong> ומסתירים מילים כדי להתאמן.
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-slate-950/80 border border-violet-500/35">
+            <Compass className="w-4 h-4 text-violet-300 shrink-0" />
+            <span className="text-slate-200">
+              <strong className="text-violet-200">מוצאים את מפת הרעיונות</strong> (מספרי המילים — שקף 4).
+            </span>
+          </div>
+          <div className="flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-slate-950/80 border border-amber-500/35">
+            <Grid3X3 className="w-4 h-4 text-amber-300 shrink-0" />
+            <span className="text-slate-200">
+              <strong className="text-amber-200">מכוונים את מטריצות הקומות</strong> (המשקולות — שקף 8).
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* 4 Animated Stations matching Slide 2 1-to-1! */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-stretch flex-1">
-        {stages.map((stage, idx) => {
-          const isSel = idx === activeIdx;
-          const isPassed = idx < activeIdx;
-          return (
-            <div key={stage.id} className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  soundEngine.playPop();
-                  setIsPlaying(false);
-                  setActiveIdx(idx);
-                }}
-                className={`flex-1 h-full p-3 rounded-3xl bg-gradient-to-b border-2 text-center flex flex-col items-center justify-between gap-2 transition-all duration-300 cursor-pointer ${
-                  stage.color
-                } ${
-                  isSel
-                    ? 'scale-[1.03] ring-2 ring-white shadow-2xl opacity-100'
-                    : isPassed
-                    ? 'opacity-90'
-                    : 'opacity-55 hover:opacity-85'
-                }`}
-              >
-                <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-950/70 text-slate-200">
-                  {stage.num}
+      {/* Bridge Arrow: Training -> Inference */}
+      <div className="flex items-center justify-center gap-2 text-xs font-black text-emerald-300 py-0.5">
+        <ArrowDown className="w-4 h-4 shrink-0" />
+        <span>המספרים ננעלים! מעכשיו המכונה מוכנה לשימוש — בלי לשנות יותר שום משקולת</span>
+        <ArrowDown className="w-4 h-4 shrink-0" />
+      </div>
+
+      {/* PHASE 2: INFERENCE (LIVE MACHINE) */}
+      <div className="rounded-3xl bg-slate-950/85 border-2 border-cyan-400/40 p-4 flex-1 flex flex-col justify-between gap-3">
+        {/* Phase 2 Header + Sentence Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-3 py-0.5 rounded-full bg-cyan-400 text-slate-950 text-xs font-black">
+              שלב ב׳ • שימוש — Inference
+            </span>
+            <div className="text-sm md:text-base font-black text-white flex flex-wrap items-center gap-1.5">
+              <span>{isDog ? '"הכלב המהיר תפס כדור אדום...' : '"...אוי ואבוי לו לשובב, חור גדול...'}</span>
+              {activeIdx === 2 && (
+                <span className="px-2.5 py-0.5 rounded-xl bg-emerald-500/25 border-2 border-emerald-400 text-emerald-200 animate-slide-up">
+                  {isDog ? 'בחצר!"' : 'במכנסיו!"'}
                 </span>
-                <div className="p-3 rounded-2xl bg-slate-950/70 border border-white/10">
-                  {renderIcon(stage.kind, 'w-7 h-7')}
-                </div>
-                <div className="font-black text-base md:text-lg text-white">{stage.title}</div>
-                <div
-                  dir={stage.id === 'numbers' ? 'ltr' : 'rtl'}
-                  className="text-xs font-mono font-bold px-2.5 py-1.5 rounded-xl bg-slate-950/85 text-cyan-200 w-full truncate"
-                >
-                  {stage.preview}
-                </div>
-              </button>
-              {idx < stages.length - 1 && (
-                <ArrowLeft
-                  className={`hidden md:block w-5 h-5 shrink-0 transition-colors ${
-                    idx < activeIdx ? 'text-cyan-400' : 'text-slate-600'
-                  }`}
-                />
               )}
             </div>
-          );
-        })}
-      </div>
+          </div>
 
-      {/* Stacked Floors Note + Live Active Station Spotlight */}
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-center gap-2 text-xs font-bold text-amber-200 bg-amber-500/10 border border-amber-400/30 rounded-xl py-2 px-4">
-          <Layers className="w-4 h-4 text-amber-300 shrink-0" />
-          <span>
-            האות <strong className="text-pink-300">T</strong> ב-ChatGP<strong className="text-pink-300">T</strong> היא <strong>Transformer</strong>! במכונה אמיתית שלבים <strong>3 + 4</strong> חוזרים עשרות קומות זו מעל זו כדי לפצח גם סיפורים מסובכים!
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                soundEngine.playPop();
+                setExampleIdx((i) => (i === 0 ? 1 : 0));
+                setActiveIdx(0);
+                setIsPlaying(false);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/50 text-amber-200 font-extrabold text-xs cursor-pointer transition"
+            >
+              <ArrowLeftRight className="w-3.5 h-3.5" />
+              <span>החליפו: {isDog ? 'ליונתן הקטן' : 'לכלב והכדור'}</span>
+            </button>
+
+            <button
+              onClick={launchJourney}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-gradient-to-l from-pink-500 to-violet-500 hover:from-pink-400 hover:to-violet-400 text-white font-black text-xs shadow-lg cursor-pointer transition hover:scale-105"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>{isPlaying ? 'רץ במכונה...' : 'שגר במכונה המאומנת!'}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-800 flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0">
-            {renderIcon(activeStage.kind, 'w-6 h-6')}
+        {/* 3 Clean Inference Stations (NO redundant Stage 1!) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch flex-1">
+          {stages.map((stage, idx) => {
+            const isSel = idx === activeIdx;
+            const isPassed = idx < activeIdx;
+            return (
+              <div key={stage.id} className="flex items-center gap-2.5 h-full">
+                <button
+                  onClick={() => {
+                    soundEngine.playPop();
+                    setIsPlaying(false);
+                    setActiveIdx(idx);
+                  }}
+                  className={`flex-1 h-full p-4 rounded-2xl bg-gradient-to-b border-2 text-center flex flex-col items-center justify-between gap-2 transition-all duration-300 cursor-pointer ${
+                    stage.color
+                  } ${
+                    isSel
+                      ? 'scale-[1.02] ring-2 ring-white shadow-xl opacity-100'
+                      : isPassed
+                      ? 'opacity-90'
+                      : 'opacity-60 hover:opacity-90'
+                  }`}
+                >
+                  <div className="w-full flex items-center justify-between gap-1">
+                    <span className="text-xs md:text-sm font-black text-white">{stage.num}</span>
+                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-950/75 text-amber-200 border border-amber-400/30">
+                      {stage.badge}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-2xl bg-slate-950/70 border border-white/10">
+                    {renderIcon(stage.kind, 'w-7 h-7')}
+                  </div>
+                  <div className="text-xs md:text-sm font-mono font-bold px-3 py-1.5 rounded-xl bg-slate-950/85 text-cyan-200 w-full truncate">
+                    {stage.preview}
+                  </div>
+                </button>
+                {idx < stages.length - 1 && (
+                  <ArrowLeft
+                    className={`hidden md:block w-5 h-5 shrink-0 transition-colors ${
+                      idx < activeIdx ? 'text-cyan-400' : 'text-slate-600'
+                    }`}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Live Active Station Explanation + Transformer Note */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs">
+          <div className="flex items-center gap-2 text-slate-200">
+            <Sparkles className="w-4 h-4 text-amber-300 shrink-0" />
+            <span>
+              <strong className="text-white">{activeStage.num}:</strong> {activeStage.desc}
+            </span>
           </div>
-          <div className="flex-1">
-            <div className="text-base md:text-lg font-black text-white flex flex-wrap items-center gap-2">
-              <span>
-                {activeStage.num}: {activeStage.title}
-              </span>
-              <Cpu className="w-4 h-4 text-pink-400" />
-              <span
-                dir={activeStage.id === 'numbers' ? 'ltr' : 'rtl'}
-                className="text-xs font-mono px-2.5 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-300"
-              >
-                {activeStage.preview}
-              </span>
-            </div>
-            <p className="text-slate-300 text-sm md:text-base mt-0.5">{activeStage.desc}</p>
-          </div>
-          <Sparkles className="w-5 h-5 text-amber-300 hidden sm:block shrink-0" />
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-pink-200 shrink-0">
+            <Layers className="w-3.5 h-3.5 text-pink-300" />
+            <span>האות T ב-ChatGPT = Transformer!</span>
+          </span>
         </div>
       </div>
     </div>

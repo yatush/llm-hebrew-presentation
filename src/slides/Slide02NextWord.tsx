@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeftRight, Dices, Flame, RefreshCw, RotateCcw, Sliders, Snowflake, Sparkles } from 'lucide-react';
+import { Dices, Flame, RefreshCw, RotateCcw, Sliders, Snowflake, Sparkles } from 'lucide-react';
 import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
 import { soundEngine } from '../audio/soundEngine';
 
@@ -9,6 +9,94 @@ interface ChainStep {
   tag: string;
   next?: ChainStep[];
 }
+
+const BALL_TREE: ChainStep[] = [
+  {
+    word: 'בחצר',
+    prob: 64,
+    tag: 'הכי הגיוני למשחק בכדור!',
+    next: [
+      {
+        word: 'הירוקה',
+        prob: 58,
+        tag: 'תיאור החצר',
+        next: [
+          { word: 'ורץ', prob: 64, tag: 'המשך פעולה' },
+          { word: 'בשמחה', prob: 36, tag: 'אווירה' },
+        ],
+      },
+      {
+        word: 'והביא',
+        prob: 42,
+        tag: 'פעולה של כלב',
+        next: [
+          { word: 'אותו', prob: 72, tag: 'מתחבר לכדור!' },
+          { word: 'לבעלים', prob: 28, tag: 'סיום חמוד' },
+        ],
+      },
+    ],
+  },
+  {
+    word: 'בפה',
+    prob: 26,
+    tag: 'איך כלב תופס כדור',
+    next: [
+      {
+        word: 'שלו',
+        prob: 66,
+        tag: 'שייכות לכלב',
+        next: [
+          { word: 'ורץ', prob: 60, tag: 'תנועה' },
+          { word: 'בשמחה', prob: 40, tag: 'רגש' },
+        ],
+      },
+      {
+        word: 'והתגאה',
+        prob: 34,
+        tag: 'המשך סיפור',
+        next: [{ word: 'מאוד', prob: 100, tag: 'סיום' }],
+      },
+    ],
+  },
+  {
+    word: 'בפארק',
+    prob: 9,
+    tag: 'מקום משחק נוסף',
+    next: [
+      {
+        word: 'הגדול',
+        prob: 65,
+        tag: 'תיאור',
+        next: [{ word: 'ליד', prob: 100, tag: 'מיקום' }],
+      },
+      {
+        word: 'בשמש',
+        prob: 35,
+        tag: 'אווירה',
+        next: [{ word: 'החמימה', prob: 100, tag: 'תיאור' }],
+      },
+    ],
+  },
+  {
+    word: 'בחללית',
+    prob: 1,
+    tag: 'הפתעה פרועה (1%)!',
+    next: [
+      {
+        word: 'כסופה',
+        prob: 65,
+        tag: 'המודל זורם עם ההפתעה!',
+        next: [{ word: 'שממריאה', prob: 100, tag: 'הרפתקה!' }],
+      },
+      {
+        word: 'סודית',
+        prob: 35,
+        tag: 'מדע בדיוני',
+        next: [{ word: 'למאדים', prob: 100, tag: 'המשך מפתיע' }],
+      },
+    ],
+  },
+];
 
 const CAT_TREE: ChainStep[] = [
   {
@@ -305,10 +393,10 @@ const TemperatureBridgeLab: React.FC = () => {
 };
 
 export const Slide02NextWord: React.FC = () => {
-  const [isFemStory, setIsFemStory] = useState(true);
+  const [storyMode, setStoryMode] = useState<'ball' | 'cat' | 'dog'>('ball');
   const [chosenPath, setChosenPath] = useState<ChainStep[]>([]);
 
-  const rootTree = isFemStory ? CAT_TREE : DOG_TREE;
+  const rootTree = storyMode === 'ball' ? BALL_TREE : storyMode === 'cat' ? CAT_TREE : DOG_TREE;
   const currentOptions: ChainStep[] =
     chosenPath.length === 0 ? rootTree : chosenPath[chosenPath.length - 1].next ?? [];
 
@@ -336,22 +424,16 @@ export const Slide02NextWord: React.FC = () => {
     setChosenPath([]);
   };
 
-  const toggleStarter = () => {
-    soundEngine.playPop();
-    setIsFemStory((f) => !f);
-    setChosenPath([]);
-  };
-
   return (
     <div className="w-full h-full min-h-[520px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-cyan-500/30 shadow-2xl px-6 md:px-10 py-5 space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <span className="inline-block px-3.5 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-xs font-extrabold">
-            חלק ב׳: מגלים את המספר הבא • שלב 4ב׳ — בוחרים מספר ← ומתרגמים למילה!
+            חלק ב׳ (שימוש / Inference) • שלב 4 — מהמילה האחרונה (שמבינה הכול) ← בוחרים מילה!
           </span>
           <h2 className="text-2xl md:text-4xl font-black text-white mt-1.5">
-            בוחרים מילה, מדביקים למשפט — וחוזרים שוב על 4 השלבים!
+            בוחרים את המילה הבאה, מדביקים למשפט — וחוזרים שוב!
           </h2>
         </div>
 
@@ -390,19 +472,45 @@ export const Slide02NextWord: React.FC = () => {
           <span className="font-bold text-slate-400">
             סיבוב #{chosenPath.length + 1} של המכונה (אחרי שלבים 1 ← 2 ← 3 ← 4):
           </span>
-          <button
-            onClick={toggleStarter}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 font-extrabold cursor-pointer transition"
-          >
-            <ArrowLeftRight className="w-3.5 h-3.5" />
-            <span>החליפו התחלה: {isFemStory ? '"והיא חזרה" ← "והוא חזר"' : '"והוא חזר" ← "והיא חזרה"'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-slate-400 font-bold ml-1">בחרו משפט:</span>
+            {[
+              { id: 'ball' as const, label: '1. הכלב והכדור' },
+              { id: 'cat' as const, label: '2. החתולה ("והיא חזרה")' },
+              { id: 'dog' as const, label: '3. הכלב ("והוא חזר")' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => {
+                  soundEngine.playPop();
+                  setStoryMode(item.id);
+                  setChosenPath([]);
+                }}
+                className={`px-3 py-1 rounded-full text-xs font-extrabold border transition cursor-pointer ${
+                  storyMode === item.id
+                    ? 'bg-amber-400 border-amber-200 text-slate-950 shadow'
+                    : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="text-2xl md:text-4xl font-black text-white flex flex-wrap items-center justify-center gap-2.5 py-1">
-          <span>החתולה רדפה אחרי הכלב</span>
-          <span className="text-amber-300">{isFemStory ? 'והיא חזרה' : 'והוא חזר'}</span>
-          <span>אל</span>
+          {storyMode === 'ball' ? (
+            <>
+              <span>הכלב המהיר תפס כדור</span>
+              <span className="text-amber-300 underline decoration-amber-400/60 underline-offset-8">אדום</span>
+            </>
+          ) : (
+            <>
+              <span>החתולה רדפה אחרי הכלב</span>
+              <span className="text-amber-300">{storyMode === 'cat' ? 'והיא חזרה' : 'והוא חזר'}</span>
+              <span>אל</span>
+            </>
+          )}
           {chosenPath.map((step, i) => (
             <span
               key={i}

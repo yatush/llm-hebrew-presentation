@@ -989,11 +989,14 @@ export const Slide04Embeddings: React.FC = () => {
             <ChevronLeft className="w-4 h-4" />
           </button>
         ) : (
-          <div className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 font-extrabold text-xs md:text-sm">
+          <button
+            onClick={() => window.dispatchEvent(new CustomEvent('llm-next-slide'))}
+            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-2xl bg-gradient-to-l from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-black text-xs md:text-sm shadow-lg transition hover:scale-105 cursor-pointer"
+          >
             <Sparkles className="w-4 h-4" />
             <span>המשך לשקף הבא</span>
             <ArrowLeft className="w-4 h-4" />
-          </div>
+          </button>
         )}
       </div>
     </div>
