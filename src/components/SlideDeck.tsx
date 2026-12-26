@@ -3,7 +3,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Eye,
   Maximize2,
   Minimize2,
   Music,
@@ -12,9 +11,7 @@ import {
   BookOpen,
   RotateCcw,
 } from 'lucide-react';
-import { useTraining } from '../context/TrainingContext';
 import { soundEngine } from '../audio/soundEngine';
-import { MysteryCheckInModal } from './MysteryCheckInModal';
 import { NeuralBackdrop } from './NeuralBackdrop';
 
 export interface SlideMeta {
@@ -23,39 +20,40 @@ export interface SlideMeta {
   shortTitle: string;
   mood: 'mystery' | 'discovery' | 'finale';
   presenterNote: string;
-  showMysteryCheckIn: boolean;
   /** Optional 1-line bridge showing how this slide connects to the Big Picture */
   bigPictureBridge?: string;
-  /** Optional index (0..6) in the 7-station Big Picture Map for the persistent top strip */
+  /** Optional index (0..7) in the Big Picture Map for the persistent top strip */
   mapStage?: number;
   component: React.ReactNode;
 }
 
 const BIG_MAP_GROUPS = [
   {
-    groupLabel: 'א׳. מילים ← מספרים:',
-    labelColor: 'text-violet-300',
+    groupLabel: '1. איך המכונה עובדת:',
+    labelColor: 'text-cyan-300',
     items: [
-      { label: '1. מספרים', slideIdx: 2, stageId: 0 },
-      { label: '2. אזורי רעיונות', slideIdx: 3, stageId: 1 },
+      { label: 'מספרים', slideIdx: 2, stageId: 0 },
+      { label: 'מרחב', slideIdx: 3, stageId: 1 },
+      { label: 'קומות', slideIdx: 4, stageId: 2 },
+      { label: 'מילה הבאה', slideIdx: 5, stageId: 3 },
     ],
   },
   {
-    groupLabel: 'ב׳. שימוש (Inference):',
+    groupLabel: '2. איך בונים אותה (אימון):',
     labelColor: 'text-amber-300',
     items: [
-      { label: '3. קומות הבנה', slideIdx: 4, stageId: 2 },
-      { label: '4. המילה הבאה', slideIdx: 5, stageId: 3 },
+      { label: 'לומדים', slideIdx: 6, stageId: 4 },
+      { label: 'מטריצה', slideIdx: 7, stageId: 5 },
+      { label: 'התמונה השלמה', slideIdx: 8, stageId: 6 },
     ],
   },
   {
-    groupLabel: 'ג׳. אימון (Training) + סיכום:',
+    groupLabel: '3. הארי פוטר (חי!):',
     labelColor: 'text-emerald-300',
     items: [
-      { label: 'איך לומדים?', slideIdx: 6, stageId: 4 },
-      { label: 'בתוך הקומה (משקולות)', slideIdx: 7, stageId: 5 },
-      { label: 'המכונה השלמה', slideIdx: 8, stageId: 6 },
-      { label: 'החשיפה!', slideIdx: 9, stageId: 7 },
+      { label: 'הכנה', slideIdx: 9, stageId: 7 },
+      { label: 'וקטורים', slideIdx: 10, stageId: 8 },
+      { label: '3 קומות', slideIdx: 11, stageId: 9 },
     ],
   },
 ];
@@ -68,20 +66,14 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
   const [current, setCurrent] = useState(0);
   const [musicOn, setMusicOn] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
-  const [mysteryOpen, setMysteryOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const { trainToSlideMilestone, resetAllToZero, isTrainingA, isTrainingB, statsA, statsB } = useTraining();
-
   const slide = slides[current];
-  const isTrainingNow = isTrainingA || isTrainingB;
-  const avgPct = Math.round((((statsA?.progress ?? 0) + (statsB?.progress ?? 0)) / 2) * 100);
 
-  // Trigger background training milestone + audio mood whenever slide changes
+  // Update audio mood whenever slide changes
   useEffect(() => {
-    trainToSlideMilestone(current);
     soundEngine.setMood(slides[current].mood);
-  }, [current, slides, trainToSlideMilestone]);
+  }, [current, slides]);
 
   const goNext = () => {
     if (current < slides.length - 1) {
@@ -122,10 +114,6 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
           }
           return c;
         });
-      } else if (e.key === 'm' || e.key === 'M') {
-        if (slides[current].showMysteryCheckIn) {
-          setMysteryOpen((v) => !v);
-        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -181,14 +169,13 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Restart Presentation from 0% */}
+          {/* Restart Presentation */}
           <button
             onClick={() => {
               soundEngine.playPop();
-              resetAllToZero();
               setCurrent(0);
             }}
-            title="התחל את המצגת והתעלומה מחדש מ-0%"
+            title="חזור לשקף הראשון"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -340,49 +327,9 @@ export const SlideDeck: React.FC<SlideDeckProps> = ({ slides }) => {
           ))}
         </div>
 
-        {/* Persistent Mystery Check-In Trigger (Slides 1–7) */}
-        {slide.showMysteryCheckIn ? (
-          <button
-            onClick={() => {
-              soundEngine.playCheckIn();
-              setMysteryOpen(true);
-            }}
-            className="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-gradient-to-l from-violet-600/90 via-indigo-600/90 to-cyan-600/90 hover:from-violet-500 hover:to-cyan-500 text-white text-sm font-bold shadow-lg shadow-indigo-950/70 border border-white/20 transition hover:scale-[1.03] cursor-pointer"
-          >
-            <span className="relative flex h-2.5 w-2.5">
-              <span
-                className={`absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                  isTrainingNow ? 'animate-ping bg-amber-300' : 'bg-emerald-300'
-                }`}
-              />
-              <span
-                className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                  isTrainingNow ? 'bg-amber-400' : 'bg-emerald-400'
-                }`}
-              />
-            </span>
-            <Eye className="w-4 h-4" />
-            <span>בדוק את האורחים המסתוריים</span>
-            <span className="text-xs font-mono px-1.5 py-0.5 rounded-md bg-slate-950/40 text-cyan-200">
-              {avgPct}%
-            </span>
-          </button>
-        ) : slide.id === 'reveal' || slide.id === 'finale' ? (
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300/90 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/25">
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>הסוד נחשף!</span>
-          </div>
-        ) : (
-          <div className="w-28" />
-        )}
+        {/* Spacer to keep slide dots centered */}
+        <div className="w-24 hidden sm:block" />
       </footer>
-
-      {/* Mystery Check-In Modal */}
-      <MysteryCheckInModal
-        open={mysteryOpen}
-        onClose={() => setMysteryOpen(false)}
-        slideIndex={current}
-      />
     </div>
   );
 };

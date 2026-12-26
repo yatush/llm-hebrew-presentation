@@ -209,14 +209,307 @@ export const Slide06Transformer: React.FC = () => {
 
   const activeStage = stages[activeIdx];
 
-  const renderIcon = (kind: string, cls = 'w-6 h-6') => {
-    if (kind === 'map') return <Compass className={`${cls} text-violet-300`} />;
-    if (kind === 'eye') return <Eye className={`${cls} text-amber-300`} />;
-    return <Brain className={`${cls} text-emerald-300`} />;
+  const renderCardVisual = (stageId: string, isActive: boolean) => {
+    const words = isDog
+      ? ['הכלב', 'המהיר', 'תפס', 'כדור', 'אדום']
+      : ['אוי', 'ואבוי', 'לשובב', 'חור', 'גדול'];
+
+    // Stage 1: Words x Dimensions Color Matrix!
+    if (stageId === 'zones') {
+      const palette = [
+        ['#34d399', '#fb7185', '#38bdf8', '#1e293b', '#34d399', '#fb7185', '#38bdf8', '#34d399'],
+        ['#38bdf8', '#34d399', '#1e293b', '#fb7185', '#38bdf8', '#34d399', '#1e293b', '#fb7185'],
+        ['#fb7185', '#1e293b', '#34d399', '#38bdf8', '#fb7185', '#1e293b', '#34d399', '#38bdf8'],
+        ['#34d399', '#38bdf8', '#fb7185', '#34d399', '#1e293b', '#38bdf8', '#fb7185', '#34d399'],
+        ['#fbbf24', '#34d399', '#38bdf8', '#fb7185', '#34d399', '#fbbf24', '#38bdf8', '#34d399'],
+      ];
+      return (
+        <div className="w-full px-2 py-2 rounded-2xl bg-slate-950/80 border border-violet-400/30 space-y-1">
+          <div className="flex items-center justify-between text-[9.5px] font-bold text-violet-300 px-0.5">
+            <span>מטריצה: מילים × ממדים</span>
+            <span className="font-mono text-slate-400">5 × D</span>
+          </div>
+          <div className="space-y-1">
+            {words.map((w, r) => (
+              <div key={w} className="flex items-center gap-1.5">
+                <span className={`text-[10px] font-black w-11 text-right truncate ${r === 4 ? 'text-amber-300' : 'text-slate-300'}`}>
+                  {w}
+                </span>
+                <div className="flex-1 grid grid-cols-8 gap-0.5 h-3" dir="ltr">
+                  {palette[r].map((col, c) => (
+                    <div
+                      key={c}
+                      className={`rounded-[2px] transition-all duration-300 ${isActive ? 'animate-pulse' : 'opacity-75'}`}
+                      style={{
+                        backgroundColor: col,
+                        animationDelay: `${(r * 80 + c * 35) % 450}ms`,
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // Distinct 4-color signature shared between Floor 3's last word (Stage 2) and the Input Vector (Stage 3)!
+    const LAST_WORD_FINAL_COLORS = ['#f43f5e', '#fbbf24', '#38bdf8', '#a855f7'];
+
+    // Stage 2: 2D Matrix passing through Floor 1 -> Floor 2 -> Floor 3, subtly transforming at each floor!
+    if (stageId === 'story') {
+      const floorX = [194, 108, 22]; // RTL: Floor 1 (Right) -> Floor 2 (Mid) -> Floor 3 (Left)
+      const floorColors = [
+        // Floor 1 (initial)
+        [
+          ['#38bdf8', '#fb7185', '#34d399', '#38bdf8'],
+          ['#34d399', '#38bdf8', '#fb7185', '#1e293b'],
+          ['#fb7185', '#1e293b', '#38bdf8', '#34d399'],
+          ['#38bdf8', '#34d399', '#fb7185', '#38bdf8'],
+          ['#fbbf24', '#38bdf8', '#fb7185', '#34d399'],
+        ],
+        // Floor 2 (shifted slightly)
+        [
+          ['#38bdf8', '#34d399', '#34d399', '#38bdf8'],
+          ['#34d399', '#fbbf24', '#fb7185', '#38bdf8'],
+          ['#fb7185', '#38bdf8', '#34d399', '#34d399'],
+          ['#34d399', '#34d399', '#fbbf24', '#38bdf8'],
+          ['#fbbf24', '#34d399', '#38bdf8', '#34d399'],
+        ],
+        // Floor 3 (enriched — bottom row = exact LAST_WORD_FINAL_COLORS!)
+        [
+          ['#34d399', '#34d399', '#38bdf8', '#38bdf8'],
+          ['#34d399', '#fbbf24', '#38bdf8', '#38bdf8'],
+          ['#38bdf8', '#34d399', '#34d399', '#fbbf24'],
+          ['#34d399', '#fbbf24', '#fbbf24', '#34d399'],
+          LAST_WORD_FINAL_COLORS,
+        ],
+      ];
+
+      return (
+        <div className="w-full px-2 py-1.5 rounded-2xl bg-slate-950/80 border border-amber-400/30">
+          <div className="flex items-center justify-between text-[9.5px] font-bold text-amber-300 px-0.5 mb-0.5">
+            <span>המטריצה עוברת ומשתנה בכל קומה</span>
+            <span className="font-mono text-slate-400">3 קומות</span>
+          </div>
+          <svg viewBox="0 0 260 112" style={{ direction: 'ltr' }} className="w-full h-[82px] overflow-visible">
+            {/* Arrows between Floor 1 -> Floor 2 -> Floor 3 */}
+            {[172, 86].map((ax, i) => (
+              <g key={ax}>
+                <line
+                  x1={ax + 18}
+                  y1="52"
+                  x2={ax - 2}
+                  y2="52"
+                  stroke="#fbbf24"
+                  strokeWidth="2"
+                  strokeDasharray="3 2"
+                  className={isActive ? 'animate-pulse' : ''}
+                  style={{ animationDelay: `${i * 180}ms` }}
+                />
+                <polygon points={`${ax - 5},52 ${ax + 1},48 ${ax + 1},56`} fill="#fbbf24" />
+              </g>
+            ))}
+
+            {/* 3 Floor Boxes each containing the evolving 5x4 2D Matrix */}
+            {floorX.map((fx, fIdx) => (
+              <g
+                key={fx}
+                className={isActive ? 'animate-pulse' : ''}
+                style={{ animationDelay: `${fIdx * 220}ms` }}
+              >
+                <rect
+                  x={fx}
+                  y="14"
+                  width="48"
+                  height="76"
+                  rx="7"
+                  fill={fIdx === 2 ? '#1e293b' : '#0f172a'}
+                  stroke={fIdx === 2 ? '#fbbf24' : '#64748b'}
+                  strokeWidth={fIdx === 2 ? 1.6 : 1.1}
+                />
+                {/* Spotlight highlight frame around Floor 3's last word (bottom row) */}
+                {fIdx === 2 && (
+                  <rect
+                    x={fx + 2.5}
+                    y={71.5}
+                    width="43"
+                    height="13"
+                    rx="3"
+                    fill="rgba(251,191,36,0.18)"
+                    stroke="#fbbf24"
+                    strokeWidth="1.5"
+                  />
+                )}
+                {[21, 35, 49, 63, 77].map((yy, r) =>
+                  [fx + 5, fx + 15, fx + 25, fx + 35].map((xx, c) => (
+                    <rect
+                      key={`${fIdx}-${r}-${c}`}
+                      x={xx}
+                      y={yy - 3}
+                      width="7.5"
+                      height="8"
+                      rx="1.5"
+                      fill={floorColors[fIdx][r][c]}
+                      stroke={fIdx === 2 && r === 4 ? '#ffffff' : 'none'}
+                      strokeWidth={fIdx === 2 && r === 4 ? 0.6 : 0}
+                      opacity={fIdx === 2 ? (r === 4 ? 1 : 0.45) : 0.85}
+                    />
+                  ))
+                )}
+                <text x={fx + 24} y="104" textAnchor="middle" fill="#fcd34d" fontSize="8.5" fontWeight="800">
+                  קומה {fIdx + 1}
+                </text>
+              </g>
+            ))}
+
+            {/* Outgoing pointer from Floor 3's highlighted last word toward Card 3 */}
+            <line x1="22" y1="78" x2="5" y2="78" stroke="#fbbf24" strokeWidth="2.2" />
+            <polygon points="1,78 7,74.5 7,81.5" fill="#fbbf24" />
+          </svg>
+        </div>
+      );
+    }
+
+    // Stage 3: ONLY the Last Word Vector -> Small Output Neural Net with Green (+) & Red (-) weights!
+    const topCands = isDog
+      ? [
+          { w: 'בחצר!', pct: 67, win: true },
+          { w: 'בפארק', pct: 18, win: false },
+          { w: 'מהר', pct: 8, win: false },
+        ]
+      : [
+          { w: 'במכנסיו!', pct: 95, win: true },
+          { w: 'בחולצה', pct: 3, win: false },
+          { w: 'בעץ', pct: 1, win: false },
+        ];
+
+    // Weight signs (true = green +, false = red -) from each of 4 dims to each of 3 candidate words
+    const weightSigns: boolean[][] = [
+      [true, true, false],   // dim 1 -> win (+), cand2 (+), cand3 (-)
+      [true, false, true],   // dim 2 -> win (+), cand2 (-), cand3 (+)
+      [false, true, false],  // dim 3 -> win (-), cand2 (+), cand3 (-)
+      [true, false, false],  // dim 4 -> win (+), cand2 (-), cand3 (-)
+    ];
+
+    return (
+      <div className="w-full px-2 py-1.5 rounded-2xl bg-slate-950/80 border border-emerald-400/35">
+        <div className="flex items-center justify-between text-[9.5px] font-bold text-emerald-300 px-0.5 mb-0.5">
+          <span>רק המילה האחרונה ← רשת פלט</span>
+          <span className="font-mono text-slate-400">ירוק (+) / אדום (-)</span>
+        </div>
+        <svg viewBox="0 0 260 112" style={{ direction: 'ltr' }} className="w-full h-[82px] overflow-visible">
+          <defs>
+            <marker id="s9GreenArr" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto">
+              <path d="M0,0.5 L4.5,2.5 L0,4.5 Z" fill="#34d399" />
+            </marker>
+            <marker id="s9RedArr" markerWidth="5" markerHeight="5" refX="4.5" refY="2.5" orient="auto">
+              <path d="M0,0.5 L4.5,2.5 L0,4.5 Z" fill="#fb7185" />
+            </marker>
+          </defs>
+
+          {/* Last-Word Vector as 4 Input Neurons on Right */}
+          <text x="222" y="9" textAnchor="middle" fill="#fcd34d" fontSize="8" fontWeight="900" style={{ direction: 'rtl' }}>
+            וקטור "{words[4]}"
+          </text>
+          {[24, 46, 68, 90].map((inY, i) =>
+            [24, 56, 88].map((outY, j) => {
+              const isPos = weightSigns[i][j];
+              return (
+                <line
+                  key={`nn-${i}-${j}`}
+                  x1="214"
+                  y1={inY}
+                  x2="133"
+                  y2={outY}
+                  stroke={isPos ? '#34d399' : '#fb7185'}
+                  strokeWidth={j === 0 ? 1.8 : 1.1}
+                  opacity={j === 0 ? 0.95 : 0.6}
+                  markerEnd={isPos ? 'url(#s9GreenArr)' : 'url(#s9RedArr)'}
+                  className={isActive && j === 0 ? 'animate-pulse' : ''}
+                />
+              );
+            })
+          )}
+          {/* Matching amber highlight frame around the 4 input neurons (= exact bottom row of Floor 3!) */}
+          <rect
+            x="211"
+            y="14"
+            width="22"
+            height="86"
+            rx="7"
+            fill="rgba(251,191,36,0.14)"
+            stroke="#fbbf24"
+            strokeWidth="1.5"
+          />
+          {[24, 46, 68, 90].map((inY, i) => (
+            <circle
+              key={`in-${inY}`}
+              cx="222"
+              cy={inY}
+              r="7.2"
+              fill={LAST_WORD_FINAL_COLORS[i]}
+              stroke="#ffffff"
+              strokeWidth="1.4"
+            />
+          ))}
+
+          {/* Small Hidden Output Nodes + Candidate Bars on Left */}
+          {topCands.map((c, i) => {
+            const cy = [24, 56, 88][i];
+            return (
+              <g key={c.w}>
+                <circle
+                  cx="124"
+                  cy={cy}
+                  r="7"
+                  fill={c.win ? '#10b981' : '#1e293b'}
+                  stroke={c.win ? '#d1fae5' : '#64748b'}
+                  strokeWidth="1.4"
+                />
+                <rect
+                  x="6"
+                  y={cy - 11}
+                  width="108"
+                  height="22"
+                  rx="7"
+                  fill={c.win ? '#064e3b' : '#0f172a'}
+                  stroke={c.win ? '#34d399' : '#334155'}
+                  strokeWidth={c.win ? 1.6 : 1}
+                />
+                <text
+                  x="104"
+                  y={cy + 3.5}
+                  textAnchor="start"
+                  fill={c.win ? '#ecfdf5' : '#94a3b8'}
+                  fontSize="9.5"
+                  fontWeight={c.win ? '900' : '700'}
+                  style={{ direction: 'rtl' }}
+                >
+                  {c.w}
+                </text>
+                <text
+                  x="14"
+                  y={cy + 3.5}
+                  textAnchor="start"
+                  fill={c.win ? '#34d399' : '#64748b'}
+                  fontSize="9"
+                  fontWeight="900"
+                  fontFamily="monospace"
+                >
+                  {c.pct}%
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
   };
 
   return (
-    <div className="w-full h-full min-h-[520px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-pink-500/30 shadow-2xl px-6 md:px-8 py-4 gap-3">
+    <div className="w-full h-full min-h-[520px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-pink-500/30 shadow-2xl px-6 md:px-8 py-2.5 gap-2">
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -285,7 +578,7 @@ export const Slide06Transformer: React.FC = () => {
       </div>
 
       {/* PHASE 2: INFERENCE (LIVE MACHINE) */}
-      <div className="rounded-3xl bg-slate-950/85 border-2 border-cyan-400/40 p-4 flex-1 flex flex-col justify-between gap-3">
+      <div className="rounded-3xl bg-slate-950/85 border-2 border-cyan-400/40 p-3 flex-1 flex flex-col justify-between gap-2">
         {/* Phase 2 Header + Sentence Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
@@ -339,7 +632,7 @@ export const Slide06Transformer: React.FC = () => {
                     setIsPlaying(false);
                     setActiveIdx(idx);
                   }}
-                  className={`flex-1 h-full p-4 rounded-2xl bg-gradient-to-b border-2 text-center flex flex-col items-center justify-between gap-2 transition-all duration-300 cursor-pointer ${
+                  className={`flex-1 h-full p-2.5 rounded-2xl bg-gradient-to-b border-2 text-center flex flex-col items-center justify-between gap-1.5 transition-all duration-300 cursor-pointer ${
                     stage.color
                   } ${
                     isSel
@@ -355,10 +648,8 @@ export const Slide06Transformer: React.FC = () => {
                       {stage.badge}
                     </span>
                   </div>
-                  <div className="p-2.5 rounded-2xl bg-slate-950/70 border border-white/10">
-                    {renderIcon(stage.kind, 'w-7 h-7')}
-                  </div>
-                  <div className="text-xs md:text-sm font-mono font-bold px-3 py-1.5 rounded-xl bg-slate-950/85 text-cyan-200 w-full truncate">
+                  {renderCardVisual(stage.id, isSel)}
+                  <div className="text-xs md:text-sm font-mono font-bold px-3 py-1 rounded-xl bg-slate-950/85 text-cyan-200 w-full truncate">
                     {stage.preview}
                   </div>
                 </button>

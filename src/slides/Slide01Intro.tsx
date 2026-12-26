@@ -1,15 +1,16 @@
 import React from 'react';
-import { Sparkles, HelpCircle, Compass, Cpu } from 'lucide-react';
+import { Sparkles, Compass, Layers, Wand2, ChevronLeft } from 'lucide-react';
 import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
+import { soundEngine } from '../audio/soundEngine';
 
 export const Slide01Intro: React.FC = () => {
   return (
-    <div className="space-y-7 py-2">
+    <div className="w-full h-full min-h-[520px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-indigo-500/35 shadow-2xl px-6 md:px-10 py-5 gap-4">
       {/* Top Badge + Deep Dive */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 text-sm font-bold">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 text-xs md:text-sm font-bold">
           <Sparkles className="w-4 h-4 text-amber-300" />
-          <span>מסע אינטראקטיבי + תעלומה חיה בכיתה</span>
+          <span>מסע אינטראקטיבי מאחורי הקלעים של בינה מלאכותית</span>
         </div>
 
         <DeepDiveDrawer
@@ -87,71 +88,63 @@ export const Slide01Intro: React.FC = () => {
       </div>
 
       {/* Main Hero */}
-      <div className="text-center space-y-4 max-w-4xl mx-auto">
+      <div className="text-center space-y-3 max-w-4xl mx-auto">
         <h1 className="text-4xl md:text-6xl font-black tracking-tight bg-gradient-to-l from-violet-300 via-white to-cyan-300 bg-clip-text text-transparent leading-tight">
           איך בינה מלאכותית לומדת לדבר?
         </h1>
         <p className="text-lg md:text-2xl text-slate-300 font-medium">
-          מה קורה באמת בתוך ה"מוח" של ChatGPT ו-Gemini — ואיך הם מבינים עברית?
+          יש לנו מכונה שיודעת להשלים משפטים ולדבר עברית — היום נגלה <strong>איך היא עובדת</strong>, <strong>איך בונים אותה</strong>, ובסוף <strong>נאמן אחת בעצמנו!</strong>
         </p>
       </div>
 
-      {/* The Mystery Hook Card */}
-      <div className="glass-card-bright rounded-3xl p-6 md:p-7 border-indigo-500/35 shadow-2xl shadow-indigo-950/50">
-        <div className="flex flex-col md:flex-row items-center gap-6">
-          <div className="flex-1 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/35 text-amber-200 text-xs font-extrabold">
-              <Compass className="w-4 h-4" />
-              <span>המשימה הסודית של השיעור!</span>
-            </div>
-            <h2 className="text-2xl md:text-3xl font-extrabold text-white">
-              הכירו את שני האורחים המסתוריים שלנו
-            </h2>
-            <p className="text-slate-300 text-base md:text-lg leading-relaxed">
-              <strong>אורח א׳</strong> ו<strong>אורח ב׳</strong> עובדים ב
-              <span className="text-amber-300 font-bold">שני מקצועות שונים לגמרי</span> — אבל יש בעיה אחת:
-              כרגע הם בקושי יודעים לדבר עברית!
-            </p>
-            <p className="text-cyan-200 text-sm md:text-base font-semibold">
-              בסוף כל שקופית נלחץ למטה על <strong>"בדוק את האורחים המסתוריים"</strong>, נשאל את שניהם שאלות יומיומיות רגילות — וננסה לפצח <strong>במה כל אחד מהם עובד!</strong>
-            </p>
+      {/* 3-Act Story Overview Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto w-full">
+        <div className="p-5 rounded-3xl bg-cyan-950/35 border-2 border-cyan-400/45 space-y-2 text-right">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-200 text-xs font-extrabold">
+            <Compass className="w-4 h-4" />
+            <span>חלק 1 • איך המכונה עובדת?</span>
           </div>
+          <h3 className="text-lg font-black text-white">ממילים למספרים ← למילה הבאה</h3>
+          <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
+            נתחיל כאילו כבר יש לנו מכונה מוכנה: נראה איך היא הופכת מילים למספרים במרחב, עוברת קומות של הבנה ומנחשת את המילה הבאה.
+          </p>
+        </div>
 
-          {/* Two Mysterious Avatars */}
-          <div className="flex items-center gap-4 shrink-0">
-            <div className="w-36 md:w-40 p-4 rounded-2xl bg-gradient-to-b from-violet-900/60 to-slate-900 border border-violet-400/40 text-center space-y-2 animate-float">
-              <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-600 border-2 border-violet-300 flex items-center justify-center text-2xl font-black text-white shadow-lg shadow-violet-900/50">
-                א׳
-              </div>
-              <div className="font-extrabold text-violet-200 text-lg">אורח א׳</div>
-              <div className="inline-flex items-center gap-1 text-xs text-violet-300/80 bg-violet-950/70 px-2.5 py-0.5 rounded-full">
-                <HelpCircle className="w-3 h-3" />
-                <span>מקצוע ???</span>
-              </div>
-            </div>
-
-            <div className="text-2xl font-black text-slate-500">VS</div>
-
-            <div
-              className="w-36 md:w-40 p-4 rounded-2xl bg-gradient-to-b from-cyan-900/60 to-slate-900 border border-cyan-400/40 text-center space-y-2 animate-float"
-              style={{ animationDelay: '0.8s' }}
-            >
-              <div className="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 border-2 border-cyan-300 flex items-center justify-center text-2xl font-black text-white shadow-lg shadow-cyan-900/50">
-                ב׳
-              </div>
-              <div className="font-extrabold text-cyan-200 text-lg">אורח ב׳</div>
-              <div className="inline-flex items-center gap-1 text-xs text-cyan-300/80 bg-cyan-950/70 px-2.5 py-0.5 rounded-full">
-                <HelpCircle className="w-3 h-3" />
-                <span>מקצוע ???</span>
-              </div>
-            </div>
+        <div className="p-5 rounded-3xl bg-amber-950/35 border-2 border-amber-400/45 space-y-2 text-right">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 text-amber-200 text-xs font-extrabold">
+            <Layers className="w-4 h-4" />
+            <span>חלק 2 • איך בונים אותה? (אימון)</span>
           </div>
+          <h3 className="text-lg font-black text-white">איך המכונה לומדת מאפס?</h3>
+          <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
+            מאיפה היא יודעת את כל המספרים והמטריצות? נראה איך לומדים מטעויות, מה זו רשת נוירונים ולמה צריך NVIDIA.
+          </p>
+        </div>
+
+        <div className="p-5 rounded-3xl bg-emerald-950/35 border-2 border-emerald-400/45 space-y-2 text-right">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-extrabold">
+            <Wand2 className="w-4 h-4" />
+            <span>חלק 3 • בונים ומאמנים ביחד!</span>
+          </div>
+          <h3 className="text-lg font-black text-white">ניסוי חי על עולם הארי פוטר</h3>
+          <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
+            בסוף נבנה ונאמן מכונות אמיתיות ממש כאן על המסך על הארי פוטר — נשחק במתמטיקה של מילים ונציץ לתוך 3 קומות!
+          </p>
         </div>
       </div>
 
-      <div className="text-center text-sm text-slate-300 flex items-center justify-center gap-2 pt-2">
-        <Cpu className="w-4 h-4 text-cyan-400" />
-        <span>לחצו למטה על <strong>"בדוק את האורחים המסתוריים"</strong> כדי לשמוע איך הם נשמעים כרגע — לפני שנצא לדרך!</span>
+      {/* Start CTA */}
+      <div className="flex justify-center pt-1">
+        <button
+          onClick={() => {
+            soundEngine.playPop();
+            window.dispatchEvent(new CustomEvent('llm-next-slide'));
+          }}
+          className="inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-gradient-to-l from-cyan-400 via-indigo-400 to-violet-400 hover:from-cyan-300 hover:to-violet-300 text-slate-950 font-black text-base md:text-lg shadow-xl transition hover:scale-105 cursor-pointer"
+        >
+          <span>בואו נצא לדרך!</span>
+          <ChevronLeft className="w-5 h-5" />
+        </button>
       </div>
     </div>
   );

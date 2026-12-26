@@ -1,10 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ChevronLeft,
   ChevronRight,
   Play,
   RotateCcw,
+  Search,
   Sparkles,
   Unlink,
 } from 'lucide-react';
@@ -12,98 +12,14 @@ import { DeepDiveDrawer } from '../components/DeepDiveDrawer';
 import { soundEngine } from '../audio/soundEngine';
 
 const BEATS = [
-  { id: 'problem', pill: 'א. הבעיה' },
-  { id: 'solution', pill: 'ב. קומות של הבנה' },
-  { id: 'yonatan', pill: 'ג. טקסט ארוך: "יונתן הקטן"' },
-] as const;
-
-const YONATAN_WORDS = [
-  'יונתן',
-  'הקטן',
-  'רץ',
-  'בבוקר',
-  'אל',
-  'הגן,',
-  'הוא',
-  'טיפס',
-  'על',
-  'העץ,',
-  'אפרוחים',
-  'חיפש,',
-  'אוי',
-  'ואבוי',
-  'לו',
-  'לשובב,',
-  'חור',
-  'גדול',
-];
-
-const YONATAN_LAYERS = [
-  {
-    id: 0 as const,
-    pill: '0 קומות (רק המילה לבד)',
-    title: 'לפני שעברנו אף קומה: "גדול" מכירה רק את עצמה!',
-    depth: 0 as const,
-    meaning: 'סתם המילה "גדול" (משהו ענק) — אין לה שום מושג שיש חור, עץ או ילד שובב!',
-    subnote: 'עדיין לא נאסף שום הקשר מ-17 המילים שלפניה.',
-    preds: [
-      { word: 'מאוד', pct: 46, win: true },
-      { word: 'ויפה', pct: 31, win: false },
-      { word: 'בעיר', pct: 22, win: false },
-      { word: 'במכנסיו', pct: 1, win: false, target: true },
-    ],
-    takeaway: 'בלי קומות הבנה, המילה "גדול" בחיים לא תנחש "במכנסיו" (רק 1%!) — היא תנחש "מאוד" או "ויפה".',
-  },
-  {
-    id: 1 as const,
-    pill: 'קומה 1: דמויות ומקומות',
-    title: 'אחרי קומה 1: כבר רואה את כל 18 המילים — ומזהה "טיפס על העץ" + "חור גדול"!',
-    depth: 1 as const,
-    meaning: 'כבר סורקת את כל המשפט ומבינה ברמה בסיסית: מישהו טיפס על עץ ויש שם חור גדול!',
-    subnote: 'שכבה 1 כבר רואה את כל 18 המילים — אבל ברמת סמנטיקה בסיסית בלבד.',
-    preds: [
-      { word: 'בעץ', pct: 45, win: true },
-      { word: 'בקיר', pct: 28, win: false },
-      { word: 'באדמה', pct: 21, win: false },
-      { word: 'במכנסיו', pct: 6, win: false, target: true },
-    ],
-    takeaway: 'כבר בקומה 1 המכונה רואה את כל הטקסט — אבל חושבת שמדובר ב"חור גדול בעץ" (45%)! "במכנסיו" רק 6%.',
-  },
-  {
-    id: 2 as const,
-    pill: 'קומה 2: עלילה ותקלה',
-    title: 'אחרי קומה 2: מבינה ש"אוי ואבוי לו לשובב" = קרתה לילד תקלה בבגדים!',
-    depth: 2 as const,
-    meaning: 'מעל קומה 1, המכונה מבינה שזה לא חור בעץ אלא פאדיחה שקרתה לילד עצמו שטיפס — נקרע לו בגד!',
-    subnote: 'אותן 18 מילים — אבל עכשיו בעומק סמנטי שמבין את הסיטואציה וה"אוי ואבוי"!',
-    preds: [
-      { word: 'בחולצה', pct: 43, win: true },
-      { word: 'בנעליים', pct: 29, win: false },
-      { word: 'במכנסיו', pct: 24, win: false, target: true },
-      { word: 'בעץ', pct: 4, win: false },
-    ],
-    takeaway: 'בקומה 2 המכונה מבינה שנקרע בגד ("בחולצה" 43%, "במכנסיו" עולה ל-24%) — אבל בלי החריזה והשיר, "במכנסיו" עוד לא מנצחת!',
-  },
-  {
-    id: 3 as const,
-    pill: 'קומה 3: השיר + חריזה!',
-    title: 'אחרי קומה 3: זיהוי השיר והחריזה ("לשובב ← במכנסיו") מכריעים!',
-    depth: 3 as const,
-    meaning: 'השיר "יונתן הקטן"! בגלל החריזה עם "לשובב" והמשקל המוכר, חייבת לבוא המילה "במכנסיו"!',
-    subnote: 'סמנטיקה מלאה: זיהוי השיר המוכר + משקל + חריזה ("לשובב" ← "במכנסיו").',
-    preds: [
-      { word: 'במכנסיו!', pct: 95, win: true, target: true },
-      { word: 'בחולצה', pct: 3, win: false },
-      { word: 'בנעליים', pct: 2, win: false },
-      { word: 'בעץ', pct: 0, win: false },
-    ],
-    takeaway: 'ורק בקומה 3, בזכות זיהוי השיר והחריזה ("לשובב ← במכנסיו"), המילה "במכנסיו!" מזנקת מ-24% ל-95%!',
-  },
+  { id: 'problem', pill: 'א. הבעיה והטריק' },
+  { id: 'solution', pill: 'ב. בניין ההבנה (קומות)' },
 ] as const;
 
 const SIMPLE_LAYERS = [
   {
     id: 0 as const,
+    isRule: false,
     pill: 'כניסה: מילים לבד',
     title: 'כניסה: כל מילה יודעת רק את עצמה (עדיין בלי הקשר)',
     subtitle: 'שימו לב לדילמה: מה זה "כדור" — כדור משחק או כדור רפואי? ומי מהיר ומי אדום?',
@@ -115,44 +31,73 @@ const SIMPLE_LAYERS = [
       { word: 'כדור', understands: 'משחק או תרופה? (לא ברור!)', changed: false },
       { word: 'אדום', understands: 'צבע אדום (של מה?)', changed: false },
     ],
-    summary: 'כרגע כל מילה רואה רק את עצמה. בואו נעביר את המשפט לקומה 1 של הבנה!',
+    summary: 'כרגע כל מילה רואה רק את עצמה. לפני שעולים לקומה 1 — בואו נבין את הכלל של כל קומה!',
   },
   {
     id: 1 as const,
-    pill: 'קומה 1: תכונות וקשרים',
-    title: 'קומה 1: כל שלב מבין תכונות וקשרים על העולם!',
-    subtitle: 'בלי להיכנס עדיין ל"איך" — תראו מה המכונה מבינה עכשיו על כל מילה במשפט:',
-    arcs: [
-      { from: 1, to: 0, label: 'מדבר על הכלב!', color: '#fbbf24', h: 42, labelY: 42 },
-      { from: 2, to: 1, label: 'הכלב המהיר תפס!', color: '#38bdf8', h: 52, labelY: 22 },
-      { from: 4, to: 3, label: 'הכדור אדום (לא הכלב!)', color: '#34d399', h: 42, labelY: 42 },
-    ],
-    cards: [
-      { word: 'הכלב', understands: 'הכלב (דמות פעילה)', changed: false },
-      { word: 'המהיר', understands: 'מדבר על הכלב ← "הכלב המהיר!"', changed: true },
-      { word: 'תפס', understands: 'כנראה הכלב המהיר תפס!', changed: true },
-      { word: 'כדור', understands: 'כדור משחק (לא כדור רפואי!)', changed: true },
-      { word: 'אדום', understands: 'כדור אדום (לא כלב אדום!)', changed: true },
-    ],
-    summary: 'בקומה 1 המכונה הבינה תכונות ותפקידים: "המהיר" שייך לכלב, "כדור" הוא כדור משחק, ו"אדום" שייך לכדור!',
+    isRule: true,
+    pill: 'איך קומה עובדת?',
+    title: 'איך כל קומה עובדת? (לפני שנעלה לקומה 1!)',
+    subtitle: 'כל קומה עובדת לפי אותו כלל פשוט — ומה בדיוק כל קומה לומדת תלוי במודל עצמו:',
+    arcs: [] as Array<{ from: number; to: number; label: string; color: string; h?: number; labelY?: number }>,
+    cards: [] as ReadonlyArray<{ word: string; understands: string; changed: boolean; final?: boolean }>,
+    summary: 'זכרו: מה שנראה עכשיו בקומות 1–3 הוא רק דוגמה אחת כדי להבין את הרעיון — במודלים שונים הקומות מתמחות בדברים שונים!',
   },
   {
     id: 2 as const,
-    pill: 'קומה 2: המילה האחרונה מבינה הכול!',
-    title: 'קומה 2: המילה האחרונה ("אדום") כבר מבינה את כל המשפט!',
-    subtitle: 'כל קומה מוסיפה עוד הבנה על העולם — עד שהמילה האחרונה אוספת את כל הסיפור השלם:',
+    isRule: false,
+    pill: 'קומה 1 (דוגמה)',
+    title: 'קומה 1 (דוגמה): כל תכונה מתחברת למילה שלה!',
+    subtitle: 'דוגמה אחת למה שקומה 1 יכולה לעשות — חיבור תכונות צמודות ("מי מהיר?" ו"מה אדום?"):',
     arcs: [
-      { from: 4, to: 2, label: 'הכלב המהיר תפס כדור משחק אדום!', color: '#fbbf24', h: 66, labelY: 16 },
-      { from: 3, to: 2, label: 'כדור שנתפס ע"י הכלב', color: '#38bdf8', h: 42, labelY: 44 },
+      { from: 1, to: 0, label: 'הכלב הוא המהיר!', color: '#fbbf24', h: 42, labelY: 42 },
+      { from: 4, to: 3, label: 'הכדור אדום (לא הכלב!)', color: '#34d399', h: 42, labelY: 42 },
+    ],
+    cards: [
+      { word: 'הכלב', understands: 'הכלב (חיה, זכר)', changed: false },
+      { word: 'המהיר', understands: 'מדבר על הכלב ← "הכלב המהיר!"', changed: true },
+      { word: 'תפס', understands: 'פעולת תפיסה (עדיין בודק מי)', changed: false },
+      { word: 'כדור', understands: 'משחק או תרופה? (עוד לא בטוח)', changed: false },
+      { word: 'אדום', understands: 'כדור אדום (לא כלב אדום!)', changed: true },
+    ],
+    summary: 'בדוגמה הזו, קומה 1 חיברה את התכונות הקרובות: "המהיר" שייך לכלב, ו"אדום" שייך לכדור. עכשיו עולים לקומה 2!',
+  },
+  {
+    id: 3 as const,
+    isRule: false,
+    pill: 'קומה 2 (דוגמה)',
+    title: 'קומה 2 (דוגמה): מבינה מי תפס מה — ופותר את חידת ה"כדור"!',
+    subtitle: 'בדוגמה שלנו, בקומה 2 המילים מחברות את האירוע: אם הכלב המהיר תפס כדור, זה בטוח כדור משחק (לא תרופה)!',
+    arcs: [
+      { from: 2, to: 1, label: 'הכלב המהיר תפס!', color: '#38bdf8', h: 48, labelY: 36 },
+      { from: 3, to: 2, label: 'כדור משחק שנתפס!', color: '#fbbf24', h: 48, labelY: 36 },
+    ],
+    cards: [
+      { word: 'הכלב', understands: 'ראה רק: "הכלב"', changed: false },
+      { word: 'המהיר', understands: 'ראה: "הכלב המהיר"', changed: false },
+      { word: 'תפס', understands: 'הכלב המהיר הוא זה שתפס!', changed: true },
+      { word: 'כדור', understands: 'כדור משחק (לא תרופה!) שנתפס ע"י כלב', changed: true },
+      { word: 'אדום', understands: 'כדור אדום (עוד לא אסף את הכלב)', changed: false },
+    ],
+    summary: 'בדוגמה הזו, בקומה 2 נפתרה הדילמה: "כדור" הוא כדור משחק שנתפס על ידי הכלב המהיר! עכשיו לקומה 3!',
+  },
+  {
+    id: 4 as const,
+    isRule: false,
+    pill: 'קומה 3 (דוגמה)',
+    title: 'קומה 3 (דוגמה): המילה האחרונה ("אדום") כבר מבינה את כל המשפט!',
+    subtitle: 'בקומה 3 המילה האחרונה אוספת את כל הסיפור השלם — ומוכנה לחיזוי המילה הבאה:',
+    arcs: [
+      { from: 4, to: 3, label: 'הכלב המהיר תפס כדור משחק אדום!', color: '#fbbf24', h: 64, labelY: 18 },
     ],
     cards: [
       { word: 'הכלב', understands: 'ראה רק: "הכלב"', changed: false },
       { word: 'המהיר', understands: 'ראה: "הכלב המהיר"', changed: false },
       { word: 'תפס', understands: 'ראה: "הכלב המהיר תפס"', changed: false },
-      { word: 'כדור', understands: 'ראה: "הכלב המהיר תפס כדור משחק"', changed: true },
-      { word: 'אדום (אחרונה!)', understands: 'מבינה הכול: "הכלב המהיר תפס כדור משחק אדום!"', changed: true, final: true },
+      { word: 'כדור', understands: 'ראה: "הכלב המהיר תפס כדור משחק"', changed: false },
+      { word: 'אדום', understands: 'מבינה הכול: "הכלב המהיר תפס כדור משחק אדום!"', changed: true, final: true },
     ],
-    summary: 'הקסם: בסוף הקומות, המילה האחרונה ("אדום") כבר מחזיקה את משמעות המשפט כולו — וממנה נגלה בשקפים הבאים את המילה הבאה!',
+    summary: 'הקסם: בסוף 3 הקומות, המילה האחרונה ("אדום") כבר מחזיקה את משמעות המשפט כולו — וממנה נגלה את המילה הבאה!',
   },
 ] as const;
 
@@ -722,8 +667,7 @@ const SOLUTION_WORDS = [
 
 export const Slide05Attention: React.FC = () => {
   const [beat, setBeat] = useState(0);
-  const [simpleLayer, setSimpleLayer] = useState<0 | 1 | 2>(0);
-  const [yonatanLayer, setYonatanLayer] = useState<0 | 1 | 2 | 3>(0);
+  const [simpleLayer, setSimpleLayer] = useState<0 | 1 | 2 | 3 | 4>(0);
 
   // Beat 1 measured centers (5 words: הכלב, המהיר, תפס, כדור, אדום)
   const solStageRef = useRef<HTMLDivElement | null>(null);
@@ -733,21 +677,15 @@ export const Slide05Attention: React.FC = () => {
     xs: [740, 575, 410, 245, 80],
   });
 
-  // Never auto-play when entering Beat 1 or Beat 2; always start calmly on layer 0
+  // Never auto-play when entering Beat 1; always start calmly on layer 0
   useEffect(() => {
     if (beat === 1) setSimpleLayer(0);
-    if (beat === 2) setYonatanLayer(0);
   }, [beat]);
 
   const stepForward = () => {
-    if (beat === 1 && simpleLayer < 2) {
+    if (beat === 1 && simpleLayer < 4) {
       soundEngine.playPop();
-      setSimpleLayer((s) => (s + 1) as 0 | 1 | 2);
-      return true;
-    }
-    if (beat === 2 && yonatanLayer < 3) {
-      soundEngine.playPop();
-      setYonatanLayer((s) => (s + 1) as 0 | 1 | 2 | 3);
+      setSimpleLayer((s) => (s + 1) as 0 | 1 | 2 | 3 | 4);
       return true;
     }
     if (beat < BEATS.length - 1) {
@@ -761,12 +699,7 @@ export const Slide05Attention: React.FC = () => {
   const stepBackward = () => {
     if (beat === 1 && simpleLayer > 0) {
       soundEngine.playPop();
-      setSimpleLayer((s) => (s - 1) as 0 | 1 | 2);
-      return true;
-    }
-    if (beat === 2 && yonatanLayer > 0) {
-      soundEngine.playPop();
-      setYonatanLayer((s) => (s - 1) as 0 | 1 | 2 | 3);
+      setSimpleLayer((s) => (s - 1) as 0 | 1 | 2 | 3 | 4);
       return true;
     }
     if (beat > 0) {
@@ -784,12 +717,12 @@ export const Slide05Attention: React.FC = () => {
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
       if (e.key === ' ' || e.key === 'ArrowLeft' || e.key === 'PageDown') {
-        if ((beat === 1 && simpleLayer < 2) || (beat === 2 && yonatanLayer < 3) || beat < BEATS.length - 1) {
+        if ((beat === 1 && simpleLayer < 4) || beat < BEATS.length - 1) {
           e.preventDefault();
           stepForward();
         }
       } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
-        if ((beat === 1 && simpleLayer > 0) || (beat === 2 && yonatanLayer > 0) || beat > 0) {
+        if ((beat === 1 && simpleLayer > 0) || beat > 0) {
           e.preventDefault();
           stepBackward();
         }
@@ -797,7 +730,7 @@ export const Slide05Attention: React.FC = () => {
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [beat, simpleLayer, yonatanLayer]);
+  }, [beat, simpleLayer]);
 
   // Measure Beat 1 word centers
   useLayoutEffect(() => {
@@ -820,7 +753,6 @@ export const Slide05Attention: React.FC = () => {
   }, [beat, simpleLayer]);
 
   const curSimple = SIMPLE_LAYERS[simpleLayer];
-  const curYonatan = YONATAN_LAYERS[yonatanLayer];
 
   return (
     <div className="w-full h-full min-h-[520px] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-slate-900/85 via-slate-950/92 to-slate-950/96 border border-amber-500/30 shadow-2xl px-6 md:px-10 py-3 relative overflow-hidden">
@@ -828,7 +760,7 @@ export const Slide05Attention: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2 z-10">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-xs font-extrabold">
-            חלק ב׳ • שלב 3: הבנת המשפט כולו
+            חלק 1 • שלב 3: הבנת המשפט כולו
           </span>
           {BEATS.map((b, idx) => {
             const active = idx === beat;
@@ -878,54 +810,118 @@ export const Slide05Attention: React.FC = () => {
 
       {/* MAIN STAGE — 3 CLEAN BEATS */}
       <div className="flex-1 flex flex-col justify-center py-1 z-10">
-        {/* BEAT 0: THE PROBLEM — Isolated words != Whole Sentence! */}
+        {/* BEAT 0: THE QUESTION & THE TRICK — Problem first (only 1 word -> Google Suggest) -> Solution (pack whole sentence into last word!) */}
         {beat === 0 && (
-          <div key="b0" className="w-full max-w-5xl mx-auto text-center space-y-4 animate-slide-up">
-            <h2 className="text-2xl md:text-4xl font-black text-white leading-tight">
-              הבעיה: להבין כל מילה לבד ≠ להבין את כל המשפט!
-            </h2>
+          <div key="b0" className="w-full max-w-5xl mx-auto text-center space-y-2.5 animate-slide-up">
+            <div className="space-y-0.5">
+              <h2 className="text-xl md:text-3xl font-black text-white leading-tight">
+                השאלה: איך מנחשים מילה הבאה ב<span className="text-rose-300">משפט שלם</span> — אם כל מילה יודעת רק את עצמה?
+              </h2>
+              <p className="text-xs md:text-sm font-bold text-slate-300">
+                בשלב 2 נתנו מספרים לכל מילה לבד. עכשיו רוצים לנחש מה בא אחרי <strong className="text-amber-300">"הכלב המהיר תפס כדור אדום"</strong>:
+              </p>
+            </div>
 
-            <div className="p-5 rounded-3xl bg-slate-950/85 border border-rose-500/35 space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-extrabold text-rose-300 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-400/35">
-                <Unlink className="w-3.5 h-3.5" />
-                <span>כרגע (אחרי שלבים 1–2): כל מילה סגורה בבועה משלה — ולא מדברת עם שאר המילים!</span>
+            {/* Sentence visual: first 4 words feed into the last word */}
+            <div className="p-3 rounded-3xl bg-slate-950/85 border border-slate-700/80 space-y-1.5">
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {SOLUTION_WORDS.map((item, idx) => {
+                  const isLast = idx === SOLUTION_WORDS.length - 1;
+                  return (
+                    <div
+                      key={item.word}
+                      className={`px-4 py-1.5 rounded-2xl border-2 text-lg md:text-xl font-black transition ${
+                        isLast
+                          ? 'bg-amber-500/20 border-amber-400 text-amber-200 shadow-lg shadow-amber-500/15'
+                          : 'bg-slate-900 border-dashed border-slate-700 text-slate-400'
+                      }`}
+                    >
+                      {item.word}
+                    </div>
+                  );
+                })}
+                <span className="text-slate-500 font-black text-xl px-1">←</span>
+                <div className="px-4 py-1.5 rounded-2xl bg-emerald-500/15 border-2 border-emerald-400/50 text-emerald-300 text-lg md:text-xl font-black">
+                  ???
+                </div>
               </div>
-
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                {SOLUTION_WORDS.map((item) => (
-                  <div
-                    key={item.word}
-                    className="px-5 py-3 rounded-2xl bg-slate-900 border-2 border-dashed border-slate-600 text-xl md:text-2xl font-black text-slate-200 shadow-inner"
-                  >
-                    {item.word}
-                  </div>
-                ))}
+              <div className="text-xs font-bold text-slate-400">
+                אם נותנים למכונה לנחש רק לפי המילה האחרונה (<strong className="text-amber-300">"אדום"</strong>), היא מאבדת את כל שאר המשפט!
               </div>
             </div>
 
+            {/* 2-Card Comparison: The Problem (Google Suggest) -> The Solution (AI Trick) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-right">
-              <div className="p-4 rounded-3xl bg-slate-900/80 border border-rose-500/35 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-rose-300">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>בעיה 1: מי תיאר את מי? ומי עשה למי?</span>
+              {/* PROBLEM — Google Suggest */}
+              <div className="p-4 rounded-3xl bg-slate-900/85 border border-rose-500/40 flex flex-col justify-between gap-2.5">
+                <div className="space-y-1.5">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-rose-300 px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-400/35">
+                    <Unlink className="w-3.5 h-3.5 shrink-0" />
+                    <span>הבעיה (בעבר — כמו Google Suggest)</span>
+                  </div>
+                  <p className="text-xs md:text-sm text-slate-200 leading-snug">
+                    בלי הקשר של המשפט — יש רק <strong className="text-rose-300">סט מילים</strong> ומה המילה שאנשים מחפשים הכי הרבה אחריה:
+                  </p>
                 </div>
-                <div className="text-base font-black text-white">"הכלב המהיר תפס כדור אדום"</div>
-                <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
-                  בלי לחבר בין המילים, המחשב לא יודע אם <strong className="text-amber-300">הכלב</strong> הוא אדום או <strong className="text-emerald-300">הכדור</strong> הוא מהיר — או מי תפס את מי!
-                </p>
+
+                {/* Authentic Google Suggest Mockup */}
+                <div className="rounded-2xl bg-white text-slate-800 shadow-lg border border-slate-200 px-3.5 py-2 space-y-1">
+                  <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-200">
+                    <div className="flex items-center gap-2">
+                      <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <span className="text-sm font-bold text-slate-900">אדום</span>
+                      <span className="inline-block w-0.5 h-4 bg-blue-500 animate-pulse" />
+                    </div>
+                    <span className="text-xs font-black tracking-tight select-none" style={{ direction: 'ltr' }}>
+                      <span className="text-[#4285F4]">G</span>
+                      <span className="text-[#EA4335]">o</span>
+                      <span className="text-[#FBBC05]">o</span>
+                      <span className="text-[#4285F4]">g</span>
+                      <span className="text-[#34A853]">l</span>
+                      <span className="text-[#EA4335]">e</span>
+                    </span>
+                  </div>
+                  <div className="space-y-0.5 text-xs">
+                    {[
+                      { prefix: 'אדום ', bold: 'עולה' },
+                      { prefix: 'אדום ', bold: 'לבן' },
+                      { prefix: 'אדום ', bold: 'חזה' },
+                    ].map((row) => (
+                      <div key={row.bold} className="flex items-center gap-2 text-slate-700">
+                        <Search className="w-3 h-3 text-slate-400 shrink-0" />
+                        <span>
+                          {row.prefix}
+                          <strong className="font-black text-slate-950">{row.bold}</strong>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
 
-              <div className="p-4 rounded-3xl bg-slate-900/80 border border-amber-500/35 space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-amber-300">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>בעיה 2: לאותה מילה יש יותר ממשמעות אחת!</span>
+              {/* SOLUTION — The AI Trick */}
+              <div className="p-4 rounded-3xl bg-gradient-to-b from-emerald-950/50 to-slate-900/90 border-2 border-emerald-400/50 flex flex-col justify-between gap-2.5 shadow-lg shadow-emerald-500/10">
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-300 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>הפתרון: הטריק הגאוני של ה-AI!</span>
+                  </div>
+                  <p className="text-xs md:text-sm text-slate-200 leading-relaxed">
+                    מכניסים לתוך <strong className="text-amber-300">ה"משמעות" של המילה האחרונה</strong> את כל המילים שלפניה — דרך <strong className="text-emerald-300">בניין ההבנה (שבנוי מקומות)</strong>!
+                  </p>
                 </div>
-                <div className="text-base font-black text-white">
-                  מה זה <span className="text-amber-300 underline">"כדור"</span>? כדור משחק או כדור רפואי (תרופה)?
+
+                <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-emerald-500/40 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                    <span className="text-slate-400 font-bold">טוקן אחרון: <strong className="text-amber-300">אדום</strong></span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-extrabold">
+                      משמעות: הכלב המהיר תפס כדור משחק אדום!
+                    </span>
+                  </div>
+                  <div className="text-xs font-black text-emerald-300 pt-1.5 border-t border-slate-800">
+                    ניחוש המכונה: "אדום" ← בחצר! / בפה! (מבין את כל ההקשר!)
+                  </div>
                 </div>
-                <p className="text-xs md:text-sm text-slate-300 leading-relaxed">
-                  למילה <strong className="text-amber-300">"כדור"</strong> לבד יש כמה משמעויות — אפשר לדעת שזה כדור משחק רק כשמבינים את <strong className="text-white">המשפט ככללותו</strong>!
-                </p>
               </div>
             </div>
           </div>
@@ -963,280 +959,216 @@ export const Slide05Attention: React.FC = () => {
               </div>
             </div>
 
-            {/* Clean Arc + 5-Word Understanding Cards Stage */}
-            <div
-              ref={solStageRef}
-              className="rounded-3xl bg-slate-950/90 border border-emerald-500/35 px-5 py-3 relative"
-            >
-              <svg
-                width={solCenters.width}
-                height={96}
-                viewBox={`0 0 ${solCenters.width} 96`}
-                className="w-full h-[96px] overflow-visible pointer-events-none -mx-5"
-              >
-                <defs>
-                  {curSimple.arcs.map((arc, i) => (
-                    <marker
-                      key={`sim-mk-${simpleLayer}-${i}`}
-                      id={`sim-arrow-${simpleLayer}-${i}`}
-                      viewBox="0 0 10 10"
-                      refX="7.5"
-                      refY="5"
-                      markerWidth="5.5"
-                      markerHeight="5.5"
-                      orient="auto"
-                      markerUnits="strokeWidth"
-                    >
-                      <path d="M 1 1.5 L 8.5 5 L 1 8.5 L 2.8 5 Z" fill={arc.color} />
-                    </marker>
-                  ))}
-                </defs>
+            {/* Stage: either the "How a Layer Works" explanation screen OR the 5-word interactive floor */}
+            {curSimple.isRule ? (
+              <div className="rounded-3xl bg-slate-950/90 border border-cyan-500/40 p-4 space-y-3 text-right animate-slide-up">
+                {/* Rule 1: Every word looks back at all previous words */}
+                <div className="p-3.5 rounded-2xl bg-gradient-to-l from-cyan-950/50 to-slate-900/90 border border-cyan-400/40 space-y-2.5">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-cyan-300 px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35">
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>הכלל בכל קומה</span>
+                  </div>
+                  <p className="text-base md:text-lg font-black text-white leading-snug">
+                    מעכשיו, בכל קומה, כל מילה <span className="text-cyan-300">מסתכלת על המשמעות של המילים שלפניה</span> — ו<span className="text-emerald-300">משנה את המשמעות שלה</span> בהתאם!
+                  </p>
+                  <p className="text-xs md:text-sm font-bold text-slate-200 leading-snug">
+                    בקומה הבאה היא שוב תשתנה — אבל הפעם תתבסס על <span className="text-amber-300">המשמעות החדשה</span> של המילים שלפניה, וכן הלאה מקומה לקומה...
+                  </p>
 
-                {curSimple.arcs.length === 0 ? (
-                  <text
-                    x={solCenters.width / 2}
-                    y="52"
-                    textAnchor="middle"
-                    fill="#64748b"
-                    fontSize="13.5"
-                    fontWeight="800"
-                  >
-                    (בכניסה כל מילה עומדת לבד — לחצו למטה כדי לעלות לקומה 1!)
-                  </text>
-                ) : (
-                  <>
-                    {curSimple.arcs.map((arc, i) => {
-                      const x1 = solCenters.xs[arc.from] ?? 400;
-                      const x2 = solCenters.xs[arc.to] ?? 200;
-                      const midX = (x1 + x2) / 2;
-                      const arcH = arc.h ?? 48;
-                      const yBase = 90;
-                      return (
-                        <g key={`p-${simpleLayer}-${i}`}>
-                          <circle cx={x1} cy={yBase} r="4" fill={arc.color} />
-                          <path
-                            d={`M ${x1} ${yBase} Q ${midX} ${yBase - arcH} ${x2} ${yBase - 4}`}
-                            fill="none"
-                            stroke={arc.color}
-                            strokeWidth="4"
-                            strokeLinecap="round"
-                            markerEnd={`url(#sim-arrow-${simpleLayer}-${i})`}
-                          />
-                        </g>
-                      );
-                    })}
-                    {curSimple.arcs.map((arc, i) => {
-                      const x1 = solCenters.xs[arc.from] ?? 400;
-                      const x2 = solCenters.xs[arc.to] ?? 200;
-                      const midX = (x1 + x2) / 2;
-                      const lblY = arc.labelY ?? 22;
-                      const estW = Math.max(110, arc.label.length * 7.2 + 22);
-                      return (
-                        <g key={`l-${simpleLayer}-${i}`}>
-                          <rect
-                            x={midX - estW / 2}
-                            y={lblY - 13}
-                            width={estW}
-                            height={20}
-                            rx={10}
-                            fill="#020617"
-                            fillOpacity={0.94}
-                            stroke={arc.color}
-                            strokeOpacity={0.65}
-                          />
-                          <text
-                            x={midX}
-                            y={lblY + 1}
-                            textAnchor="middle"
-                            fill={arc.color}
-                            fontSize="12"
-                            fontWeight="900"
-                          >
-                            {arc.label}
-                          </text>
-                        </g>
-                      );
-                    })}
-                  </>
-                )}
-              </svg>
-
-              <div className="grid grid-cols-5 gap-2.5 -mt-1">
-                {curSimple.cards.map((card, idx) => {
-                  const isFinal = 'final' in card && card.final;
-                  return (
-                    <div
-                      key={`${simpleLayer}-${card.word}`}
-                      ref={(el) => {
-                        solWordRefs.current[idx] = el;
-                      }}
-                      className={`p-3 rounded-2xl border-2 transition-all duration-300 flex flex-col justify-between gap-2 animate-slide-up ${
-                        isFinal
-                          ? 'bg-gradient-to-b from-amber-500/30 to-emerald-950/60 border-amber-400 shadow-[0_0_25px_rgba(251,191,36,0.3)] scale-[1.03]'
-                          : card.changed
-                          ? 'bg-emerald-950/35 border-emerald-400/75 shadow-lg'
-                          : 'bg-slate-900/90 border-slate-700'
-                      }`}
-                    >
-                      <div className="text-lg md:text-xl font-black text-white">{card.word}</div>
+                  {/* Mini visual showing look-back (RTL: earlier words on the right, last word on the left) */}
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
+                    {['הכלב', 'המהיר', 'תפס', 'כדור'].map((w) => (
                       <div
-                        className={`text-xs font-bold leading-snug px-2 py-1.5 rounded-xl border ${
-                          isFinal
-                            ? 'bg-amber-400/20 border-amber-300/60 text-amber-100'
-                            : card.changed
-                            ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-100'
-                            : 'bg-slate-950/80 border-slate-800 text-slate-300'
-                        }`}
+                        key={w}
+                        className="px-3.5 py-1.5 rounded-xl bg-slate-900 border border-cyan-500/40 text-sm font-black text-cyan-200"
                       >
-                        {card.understands}
+                        {w}
                       </div>
+                    ))}
+                    <span className="text-cyan-300 font-black text-sm px-1">→ מסתכלת על כולן →</span>
+                    <div className="px-4 py-1.5 rounded-xl bg-amber-500/20 border-2 border-amber-400 text-sm font-black text-amber-200 shadow">
+                      אדום (מעדכנת משמעות!)
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+                  </div>
+                </div>
 
-            {/* Bottom Summary Bar */}
-            <div className="px-4 py-2.5 rounded-2xl bg-emerald-950/40 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-3 text-right">
-              <span className="text-xs md:text-sm font-bold text-emerald-100">{curSimple.summary}</span>
-              <span className="hidden lg:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-slate-950 border border-slate-700 text-cyan-300 shrink-0">
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                <span>רוצים לראות איך זה קורה בפנים? לחצו "רוצים להעמיק?"</span>
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* BEAT 2: LONGER TEXT EXAMPLE — "יונתן הקטן... אפרוחים [חיפש!]" across layers! */}
-        {beat === 2 && (
-          <div key="b2" className="w-full max-w-5xl mx-auto space-y-3 animate-slide-up">
-            {/* Title + 4 Layer Pills */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xl md:text-2xl font-black text-white">{curYonatan.title}</h2>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {YONATAN_LAYERS.map((l) => (
+                {/* Rule 2: Depends on the model — what follows is ONE example */}
+                <div className="p-3.5 rounded-2xl bg-amber-950/30 border border-amber-400/45 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-xs font-extrabold text-amber-300">חשוב לדעת! (נראה בהמשך איך זה נלמד באימון)</div>
+                    <p className="text-xs md:text-sm text-slate-200 leading-relaxed">
+                      <strong className="text-white">מה בדיוק קורה בכל קומה — זה תלוי במודל!</strong> לא תמיד "קומה 1" עושה דווקא תכונות צמודות. מיד נראה <strong className="text-amber-300">דוגמה אחת אפשרית</strong> כדי להרגיש איך ההבנה נבנית מקומה לקומה.
+                    </p>
+                  </div>
                   <button
-                    key={l.id}
                     onClick={() => {
                       soundEngine.playPop();
-                      setYonatanLayer(l.id);
+                      setSimpleLayer(2);
                     }}
-                    className={`px-2.5 py-1 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
-                      yonatanLayer === l.id
-                        ? 'bg-amber-400 border-amber-200 text-slate-950 shadow'
-                        : yonatanLayer > l.id
-                        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
-                        : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
-                    }`}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs md:text-sm font-black shadow transition hover:scale-105 cursor-pointer"
                   >
-                    {l.pill}
+                    <span>בואו נראה דוגמה: קומה 1!</span>
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
-                ))}
+                </div>
               </div>
-            </div>
+            ) : (
+              <div
+                ref={solStageRef}
+                className="rounded-3xl bg-slate-950/90 border border-emerald-500/35 px-5 py-3 relative"
+              >
+                <svg
+                  width={solCenters.width}
+                  height={96}
+                  viewBox={`0 0 ${solCenters.width} 96`}
+                  className="w-full h-[96px] overflow-visible pointer-events-none -mx-5"
+                >
+                  <defs>
+                    {curSimple.arcs.map((arc, i) => (
+                      <marker
+                        key={`sim-mk-${simpleLayer}-${i}`}
+                        id={`sim-arrow-${simpleLayer}-${i}`}
+                        viewBox="0 0 10 10"
+                        refX="7.5"
+                        refY="5"
+                        markerWidth="5.5"
+                        markerHeight="5.5"
+                        orient="auto"
+                        markerUnits="strokeWidth"
+                      >
+                        <path d="M 1 1.5 L 8.5 5 L 1 8.5 L 2.8 5 Z" fill={arc.color} />
+                      </marker>
+                    ))}
+                  </defs>
 
-            {/* Song Sentence Strip: ALL 18 words visible from Layer 1 onward, deepening in semantic glow! */}
-            <div className="px-3.5 py-2.5 rounded-3xl bg-slate-950/90 border border-slate-800">
-              <div className="flex flex-wrap items-center justify-center gap-1.5 text-sm md:text-lg font-black">
-                {YONATAN_WORDS.map((w, idx) => {
-                  const isLast = idx === YONATAN_WORDS.length - 1;
-                  const isRhyme = curYonatan.depth === 3 && idx === 15; // "לשובב," rhymes with "במכנסיו!"
-                  return (
-                    <span
-                      key={`${w}-${idx}`}
-                      className={`px-2 py-0.5 rounded-xl border-2 transition-all duration-300 ${
-                        isLast
-                          ? 'bg-amber-400 text-slate-950 border-amber-200 shadow-[0_0_20px_rgba(251,191,36,0.45)] scale-105'
-                          : isRhyme
-                          ? 'bg-cyan-500/25 text-cyan-100 border-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.35)]'
-                          : curYonatan.depth === 0
-                          ? 'bg-slate-900/80 text-slate-500 border-slate-800'
-                          : curYonatan.depth === 1
-                          ? 'bg-sky-950/60 text-sky-200 border-sky-500/40'
-                          : curYonatan.depth === 2
-                          ? 'bg-emerald-950/60 text-emerald-200 border-emerald-400/55'
-                          : 'bg-emerald-500/20 text-emerald-100 border-emerald-400/80'
-                      }`}
+                  {curSimple.arcs.length === 0 ? (
+                    <text
+                      x={solCenters.width / 2}
+                      y="52"
+                      textAnchor="middle"
+                      fill="#64748b"
+                      fontSize="13.5"
+                      fontWeight="800"
                     >
-                      {w}
-                    </span>
-                  );
-                })}
-                <span className="px-2.5 py-0.5 rounded-xl border-2 border-dashed border-cyan-400 bg-cyan-500/15 text-cyan-200">
-                  {yonatanLayer === 3 ? 'במכנסיו!' : '?'}
-                </span>
-              </div>
-            </div>
+                      (בכניסה כל מילה עומדת לבד — לחצו למטה כדי להבין איך עובדת קומה!)
+                    </text>
+                  ) : (
+                    <>
+                      {curSimple.arcs.map((arc, i) => {
+                        const x1 = solCenters.xs[arc.from] ?? 400;
+                        const x2 = solCenters.xs[arc.to] ?? 200;
+                        const midX = (x1 + x2) / 2;
+                        const arcH = arc.h ?? 48;
+                        const yBase = 90;
+                        return (
+                          <g key={`p-${simpleLayer}-${i}`}>
+                            <circle cx={x1} cy={yBase} r="4" fill={arc.color} />
+                            <path
+                              d={`M ${x1} ${yBase} Q ${midX} ${yBase - arcH} ${x2} ${yBase - 4}`}
+                              fill="none"
+                              stroke={arc.color}
+                              strokeWidth="4"
+                              strokeLinecap="round"
+                              markerEnd={`url(#sim-arrow-${simpleLayer}-${i})`}
+                            />
+                          </g>
+                        );
+                      })}
+                      {curSimple.arcs.map((arc, i) => {
+                        const x1 = solCenters.xs[arc.from] ?? 400;
+                        const x2 = solCenters.xs[arc.to] ?? 200;
+                        const midX = (x1 + x2) / 2;
+                        const lblY = arc.labelY ?? 22;
+                        const estW = Math.max(110, arc.label.length * 7.2 + 22);
+                        return (
+                          <g key={`l-${simpleLayer}-${i}`}>
+                            <rect
+                              x={midX - estW / 2}
+                              y={lblY - 13}
+                              width={estW}
+                              height={20}
+                              rx={10}
+                              fill="#020617"
+                              fillOpacity={0.94}
+                              stroke={arc.color}
+                              strokeOpacity={0.65}
+                            />
+                            <text
+                              x={midX}
+                              y={lblY + 1}
+                              textAnchor="middle"
+                              fill={arc.color}
+                              fontSize="12"
+                              fontWeight="900"
+                            >
+                              {arc.label}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </>
+                  )}
+                </svg>
 
-            {/* Side-by-Side: What "גדול" Understands Now vs. Next-Word Prediction! */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-stretch">
-              {/* Right (5 cols): Accumulated Meaning of "גדול" */}
-              <div className="md:col-span-5 p-3.5 rounded-3xl bg-amber-950/25 border-2 border-amber-400/50 flex flex-col justify-between gap-2 text-right">
-                <div className="space-y-1">
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/25 text-amber-200 text-xs font-extrabold">
-                    מה המילה האחרונה ("גדול") מבינה עכשיו?
-                  </span>
-                  <p className="text-sm md:text-base font-black text-white leading-snug">
-                    {curYonatan.meaning}
-                  </p>
-                </div>
-                <div className="text-xs font-bold text-amber-200/85 pt-1.5 border-t border-amber-400/20">
-                  {curYonatan.subnote}
-                </div>
-              </div>
-
-              {/* Left (7 cols): Live Next-Word Probabilities from "גדול" */}
-              <div className="md:col-span-7 p-3.5 rounded-3xl bg-slate-950/90 border border-slate-800 space-y-2 text-right">
-                <div className="text-xs font-extrabold text-cyan-300">
-                  אם נעצור בקומה הזאת — מה המכונה תנחש כמילה הבאה אחרי "חור גדול"?
-                </div>
-                <div className="space-y-2">
-                  {curYonatan.preds.map((p) => {
-                    const isTarget = 'target' in p && p.target;
+                <div className="grid grid-cols-5 gap-2.5 -mt-1">
+                  {curSimple.cards.map((card, idx) => {
+                    const isFinal = 'final' in card && card.final;
                     return (
-                      <div key={p.word} className="flex items-center gap-3">
+                      <div
+                        key={`${simpleLayer}-${card.word}`}
+                        ref={(el) => {
+                          solWordRefs.current[idx] = el;
+                        }}
+                        className={`p-3 rounded-2xl border-2 transition-all duration-300 flex flex-col justify-between gap-2 animate-slide-up ${
+                          isFinal
+                            ? 'bg-gradient-to-b from-amber-500/30 to-emerald-950/60 border-amber-400 shadow-[0_0_25px_rgba(251,191,36,0.3)] scale-[1.03]'
+                            : card.changed
+                            ? 'bg-emerald-950/35 border-emerald-400/75 shadow-lg'
+                            : 'bg-slate-900/90 border-slate-700'
+                        }`}
+                      >
+                        <div className="space-y-0.5">
+                          <div className="text-[10px] font-bold text-slate-400">טוקן:</div>
+                          <div className="text-lg md:text-xl font-black text-white leading-tight">{card.word}</div>
+                        </div>
                         <div
-                          className={`w-20 text-sm md:text-base font-black ${
-                            isTarget
-                              ? 'text-emerald-300'
-                              : p.win
-                              ? 'text-amber-300'
-                              : 'text-slate-300'
+                          className={`text-xs font-bold leading-snug px-2 py-1.5 rounded-xl border text-right ${
+                            isFinal
+                              ? 'bg-amber-400/20 border-amber-300/60 text-amber-100'
+                              : card.changed
+                              ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-100'
+                              : 'bg-slate-950/80 border-slate-800 text-slate-300'
                           }`}
                         >
-                          {p.word}
-                        </div>
-                        <div className="flex-1 h-7 rounded-xl bg-slate-900 border border-slate-800 p-0.5 overflow-hidden">
-                          <div
-                            className={`h-full rounded-lg transition-all duration-500 ${
-                              isTarget
-                                ? 'bg-gradient-to-l from-emerald-400 to-cyan-400'
-                                : p.win
-                                ? 'bg-gradient-to-l from-amber-400 to-orange-400'
-                                : 'bg-slate-700'
+                          <span
+                            className={`text-[10px] font-black ml-1 ${
+                              isFinal ? 'text-amber-300' : card.changed ? 'text-emerald-300' : 'text-slate-400'
                             }`}
-                            style={{ width: `${Math.max(2, p.pct)}%` }}
-                          />
-                        </div>
-                        <div
-                          className={`w-12 text-left font-mono text-sm font-black ${
-                            isTarget ? 'text-emerald-300' : p.win ? 'text-amber-300' : 'text-slate-400'
-                          }`}
-                        >
-                          {p.pct}%
+                          >
+                            משמעות:
+                          </span>
+                          {card.understands}
                         </div>
                       </div>
                     );
                   })}
                 </div>
               </div>
-            </div>
+            )}
 
-            <div className="px-4 py-2 rounded-2xl bg-emerald-950/40 border border-emerald-400/40 text-xs md:text-sm font-bold text-emerald-100 text-right">
-              {curYonatan.takeaway}
-            </div>
+            {/* Bottom Summary Bar (shown on entry + 3 example floors) */}
+            {!curSimple.isRule && (
+              <div className="px-4 py-2.5 rounded-2xl bg-emerald-950/40 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-3 text-right">
+                <span className="text-xs md:text-sm font-bold text-emerald-100">{curSimple.summary}</span>
+                <span className="hidden lg:inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1 rounded-full bg-slate-950 border border-slate-700 text-cyan-300 shrink-0">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  <span>רוצים לראות איך זה קורה בפנים? לחצו "רוצים להעמיק?"</span>
+                </span>
+              </div>
+            )}
           </div>
         )}
+
       </div>
 
       {/* Bottom Beat Navigation Bar */}
@@ -1251,30 +1183,25 @@ export const Slide05Attention: React.FC = () => {
         </button>
 
         <div className="text-center text-xs md:text-sm font-bold text-slate-300">
-          {beat === 0 && 'כדי לגלות את המספר הבא, לא מספיק להבין כל מילה לבד — חייבים להבין את כל המשפט!'}
-          {beat === 1 && 'כל קומה מוסיפה עוד הבנה על העולם — עד שהמילה האחרונה מבינה את המשפט כולו!'}
-          {beat === 2 && 'ככל שעולים בקומות, המילה האחרונה ("גדול") צוברת עוד משמעות ← עד שהיא מגלה "במכנסיו!" (95%).'}
+          {beat === 0 && 'הטריק: לארוז לתוך המשמעות של "אדום" את כל המשפט — כדי שהמילה הבאה תהיה מדויקת!'}
+          {beat === 1 && 'בסוף בניין ההבנה, הטוקן האחרון ("אדום") כבר מחזיק את משמעות המשפט כולו!'}
         </div>
 
-        {beat < 2 || yonatanLayer < 3 ? (
+        {beat < 1 || simpleLayer < 4 ? (
           <button
             onClick={() => stepForward()}
             className="inline-flex items-center gap-1.5 px-5 py-2 rounded-2xl bg-gradient-to-l from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 text-sm font-black shadow-lg transition hover:scale-105 cursor-pointer shrink-0"
           >
             <span>
               {beat === 0
-                ? 'בואו נעבור קומות הבנה!'
-                : beat === 1 && simpleLayer === 0
-                ? 'עלה לקומה 1: תכונות וקשרים'
-                : beat === 1 && simpleLayer === 1
-                ? 'עלה לקומה 2: המילה האחרונה מבינה הכול!'
-                : beat === 1
-                ? 'דוגמה ארוכה: "יונתן הקטן"'
-                : yonatanLayer === 0
-                ? 'עלה לקומה 1'
-                : yonatanLayer === 1
-                ? 'עלה לקומה 2'
-                : 'עלה לקומה 3: זיהוי מלא!'}
+                ? 'בואו ניכנס לבניין ההבנה!'
+                : simpleLayer === 0
+                ? 'איך קומה עובדת?'
+                : simpleLayer === 1
+                ? 'בואו נראה דוגמה: קומה 1!'
+                : simpleLayer === 2
+                ? 'עלה לקומה 2 (דוגמה): מי עשה מה + "כדור"'
+                : 'עלה לקומה 3 (דוגמה): הטוקן האחרון מבין הכול!'}
             </span>
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -1284,7 +1211,7 @@ export const Slide05Attention: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-5 py-2 rounded-2xl bg-gradient-to-l from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 text-xs md:text-sm font-black shadow-lg transition hover:scale-105 cursor-pointer shrink-0"
           >
             <Sparkles className="w-4 h-4" />
-            <span>המשך לשקף הבא (בוחרים את המילה הבאה!) ←</span>
+            <span>שלב 4: מהטוקן האחרון ← למילה הבאה! ←</span>
           </button>
         )}
       </div>

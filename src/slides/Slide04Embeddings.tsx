@@ -318,7 +318,7 @@ export const Slide04Embeddings: React.FC = () => {
         <h2 className="text-xl md:text-3xl font-black text-white">
           {beat === 0 && 'גילוי חשוב: מילה היא לא מספר אחד — אלא סט של מספרים!'}
           {beat === 1 && '4 נקודות בדו-ממד: אותו צעד ימינה הופך ילד לילדה — וחתול לחתולה!'}
-          {beat === 2 && 'מוסיפים מספר שלישי לסט — ציר המלוכה: ילד ← נסיך, וילדה ← נסיכה!'}
+          {beat === 2 && 'מוסיפים מספר שלישי לסט — ציר הייחוס (רגיל ← מלוכה): ילד ← נסיך, וילדה ← נסיכה!'}
           {beat === 3 && 'אותו ציר מלוכה עובד גם על חיות: חתול ← אריה, וחתולה ← לביאה!'}
           {beat === 4 && 'כדורים בתלת-ממד: פיל ← באבר (ליד אריה), ופילה ← סלסט (ליד לביאה)!'}
         </h2>
@@ -443,20 +443,31 @@ export const Slide04Embeddings: React.FC = () => {
             points={`${axisXEnd.x + 2},${axisXEnd.y} ${axisXEnd.x - 2},${axisXEnd.y - 1.8} ${axisXEnd.x - 2},${axisXEnd.y + 1.8}`}
             fill="#fbbf24"
           />
-          <text x={pCat.x} y={axisOrigin.y + 13} textAnchor="middle" fill="#38bdf8" fontSize="3.2" fontWeight="800">
+          <text x={pCat.x} y={axisOrigin.y + 13} textAnchor="middle" fill="#fbbf24" fontSize="3.2" fontWeight="800">
             25 (זכר)
           </text>
-          <text x={pCatF.x} y={axisOrigin.y + 13} textAnchor="middle" fill="#f472b6" fontSize="3.2" fontWeight="800">
+          <text x={pCatF.x} y={axisOrigin.y + 13} textAnchor="middle" fill="#fbbf24" fontSize="3.2" fontWeight="800">
             75 (נקבה)
           </text>
           <text x={(pCat.x + pCatF.x) / 2} y={axisOrigin.y + 19} textAnchor="middle" fill="#fbbf24" fontSize="3.3" fontWeight="900">
             ציר 1: זכר / נקבה
           </text>
 
-          {/* Axis 2 (Y): חיה (20) ---> אדם (55) */}
+          {/* Axis 2 (Y): חיה (20) ---> אדם (55) — both labels on the SAME side & SAME green color! */}
           <line x1={axisOrigin.x} y1={axisOrigin.y} x2={axisYEnd.x} y2={axisYEnd.y} stroke="#34d399" strokeWidth="1.0" />
+          {beat >= 2 && (
+            <line
+              x1={axisXEnd.x}
+              y1={axisXEnd.y}
+              x2={axisXEnd.x + (axisYEnd.x - axisOrigin.x)}
+              y2={axisYEnd.y}
+              stroke="#34d399"
+              strokeWidth="0.9"
+              opacity={0.75}
+            />
+          )}
           <text
-            x={axisOrigin.x - 14}
+            x={beat >= 2 ? axisXEnd.x + 17 : axisOrigin.x - 14}
             y={pCat.y + 1}
             textAnchor="middle"
             fill="#34d399"
@@ -466,17 +477,27 @@ export const Slide04Embeddings: React.FC = () => {
             20 (חיה)
           </text>
           <text
-            x={beat >= 2 ? axisXEnd.x + (axisYEnd.x - axisOrigin.x) + 12 : axisOrigin.x - 14}
-            y={beat >= 2 ? pBoy.y + 1 : pBoy.y + 1}
+            x={beat >= 2 ? axisXEnd.x + (axisYEnd.x - axisOrigin.x) + 14 : axisOrigin.x - 14}
+            y={pBoy.y + 1}
             textAnchor="middle"
-            fill="#fde68a"
+            fill="#34d399"
             fontSize="3.2"
             fontWeight="800"
           >
             55 (אדם)
           </text>
+          <text
+            x={beat >= 2 ? axisXEnd.x + (axisYEnd.x - axisOrigin.x) * 0.5 + 28 : axisOrigin.x - 14}
+            y={(pCat.y + pBoy.y) / 2 + 1}
+            textAnchor="middle"
+            fill="#34d399"
+            fontSize="3.1"
+            fontWeight="900"
+          >
+            ציר 2: חיה / אדם
+          </text>
 
-          {/* Axis 3 (Z — Royalty!): Rises up smoothly when tilt > 0.05! */}
+          {/* Axis 3 (Z — ייחוס: 30 רגיל ---> 80 מלוכה): Rises up smoothly when tilt > 0.05! */}
           {tilt > 0.05 && (
             <g opacity={Math.min(1, tilt * 1.3)}>
               <line
@@ -493,14 +514,34 @@ export const Slide04Embeddings: React.FC = () => {
                 fill="#c084fc"
               />
               <text
-                x={axisZEnd.x - 2}
+                x={axisZEnd.x}
                 y={axisZEnd.y - 4.5}
                 textAnchor="middle"
-                fill="#e9d5ff"
-                fontSize="3.5"
+                fill="#c084fc"
+                fontSize="3.4"
                 fontWeight="900"
               >
-                ציר 3: מלוכה (80)
+                ציר 3: ייחוס
+              </text>
+              <text
+                x={axisZEnd.x - 13}
+                y={pPrince.y + 1}
+                textAnchor="middle"
+                fill="#d8b4fe"
+                fontSize="3.1"
+                fontWeight="800"
+              >
+                80 (מלוכה)
+              </text>
+              <text
+                x={axisOrigin.x - 13}
+                y={axisOrigin.y - 1}
+                textAnchor="middle"
+                fill="#d8b4fe"
+                fontSize="3.1"
+                fontWeight="800"
+              >
+                30 (רגיל)
               </text>
             </g>
           )}
@@ -962,7 +1003,7 @@ export const Slide04Embeddings: React.FC = () => {
           )}
           {beat === 2 && (
             <>
-              מוסיפים מספר שלישי לסט (<strong className="text-violet-300">ציר המלוכה</strong>): <strong className="text-amber-300">ילד <span dir="ltr">(25, 55, 0)</span> ← נסיך <span dir="ltr">(25, 55, 80)</span></strong>, ו<strong className="text-amber-300">ילדה ← נסיכה</strong>!
+              מוסיפים מספר שלישי לסט (<strong className="text-violet-300">ציר הייחוס</strong>): <strong className="text-amber-300">ילד <span dir="ltr">(25, 55, 30)</span> ← נסיך <span dir="ltr">(25, 55, 80)</span></strong>, ו<strong className="text-amber-300">ילדה ← נסיכה</strong>!
             </>
           )}
           {beat === 3 && (
